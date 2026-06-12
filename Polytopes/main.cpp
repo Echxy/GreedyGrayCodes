@@ -11,7 +11,7 @@ using namespace std;
 
 int main() {
     // variables iniciales
-    int num_nodes = 4;
+    int num_nodes = 5;
     double p = 0.4;
     long long MAX_TXT = 10000; // no quiero más de 10 mil árboles
     DSU global_dsu(num_nodes);
@@ -27,7 +27,7 @@ int main() {
     // Preparo el archivo para darle el output
 
     bool txtcheck = spanningTreeCount <= MAX_TXT;
-    std::ofstream archivo("Resultados/bitset.txt");
+    std::ofstream archivo("Resultados/bitsetk5.txt");
     if (txtcheck) {
         
         if (!archivo.is_open()) {
@@ -38,7 +38,7 @@ int main() {
     
     // Mi árbol inicial será un kruskal con solo pesos 0
     std::vector<Edge> T0 = bucketKruskalRestricted(num_nodes, Grafo, global_dsu);
-    
+
     // Obtenemos vector de booleanos de largo total_edges
     std::vector<bool> binario = getIndicatorVector(total_edges, T0);
 
