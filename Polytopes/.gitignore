@@ -1,0 +1,14 @@
+# Ejecutables
+*.exe
+*.out
+
+# Archivos binarios de los results
+*.bin
+
+# Archivos del profiler
+*.txt
+gmon.out
+
+# imagenes del visualizador
+*.ppm
+*.png
