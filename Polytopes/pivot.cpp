@@ -51,13 +51,13 @@ bool check_pivot_condition(const std::vector<bool>& t1,
 }
 
 int main() {
-    int num_nodes = 5; 
+    int num_nodes = 6; 
     vector<Edge> Grafo = makeCompleteGraph(num_nodes);
     int total_edges = Grafo.size();
     DSU global_dsu(num_nodes);
 
     // LEER LA LISTA DE SECUENCIAS
-    string archivoEntrada = "Resultados/bitsetk5.txt";
+    string archivoEntrada = "Resultados/bitsetk6.txt";
     ifstream input(archivoEntrada);
     
     if (!input.is_open()) {
@@ -129,7 +129,7 @@ int main() {
             cout << secuencias[i] << " es el ganador\n" ;
         }
         else{
-            cout << secuencias[i] << " perdedoffffffffffffffffffffffffr\n";
+            //cout << secuencias[i] << " perdedoffffffffffffffffffffffffr\n";
         }
 
     }

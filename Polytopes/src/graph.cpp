@@ -3,68 +3,29 @@
 #include <random>
 #include <iostream>
 #include <algorithm> // para std::count
-
-
-// Union Find
-DSU::DSU(int n) {
-    parent.resize(n);
-    rank.resize(n);
-    reset(); // init
-}
-
-int DSU::find(int i) {
-    if (parent[i] == i) return i;
-    return parent[i] = find(parent[i]);
-}
-
-bool DSU::unite(int i, int j) {
-    int root_i = find(i);
-    int root_j = find(j);
-
-    if (root_i != root_j) {
-        if (rank[root_i] < rank[root_j]) {
-            parent[root_i] = root_j;
-        } else if (rank[root_i] > rank[root_j]) {
-            parent[root_j] = root_i;
-        } else {
-            parent[root_j] = root_i;
-            rank[root_i]++;
-        }
-        return true; 
-    }
-    return false; 
-}
-
-void DSU::reset() {
-    std::iota(parent.begin(), parent.end(), 0);
-    std::fill(rank.begin(), rank.end(), 0);
-}
+#include <deque>
 
 
 // Creación del grafo completo y entrega su edgelist
 std::vector<Edge> makeCompleteGraph(int n) {
     std::vector<Edge> edges;
-    int id = 0;
     for (int i = 0; i < n; i++) {
-        for (int j = i + 1; j < n; j++) {
-            edges.push_back({id++, i, j, 0});
-        }
+        for (int j = i + 1; j < n; j++) { 
+        edges.push_back({i, j, 0}); }
     }
     return edges;
 }
 
-// Creación del grafo aleatorio y entrega su edgelist
 std::vector<Edge> genErdosRenyi(int num_nodes, double proba) {
     std::vector<Edge> edgelist;
-    int edgeId = 0;
     std::random_device rd;
     std::mt19937 gen(rd());
     std::uniform_real_distribution<double> probDist(0.0, 1.0);
-
+    int edgeId = 0;
     for (int u = 0; u < num_nodes; u++) {
         for (int v = u + 1; v < num_nodes; v++) {
             if (probDist(gen) <= proba) {
-                edgelist.push_back({edgeId++, u, v, 0});
+                edgelist.push_back({u, v, 0});
             }
         }
     }
@@ -72,153 +33,165 @@ std::vector<Edge> genErdosRenyi(int num_nodes, double proba) {
 }
 
 
-// Función de Kruskal usando Bucket Sort
-// Función Kruskal restringida que retorna un vector vacío si toca una arista positiva
-
-// CASO BORDE RARO
-// SI HAY MUCHAS ARISTAS DE PESO NEGATIVO Y KRUSKAL TERMINA CON SOLO NEGATIVAS ES UN ERROR 
-// ESTO solo puede pasar si: el grafo es el mismo o si se impuso más de las aristas necesarias.
-
-
-
-// // Realización del Kruskal Optimizado
-std::vector<Edge> bucketKruskalRestricted(int num_nodes, const std::vector<Edge>& edgeList, DSU& dsu) {
-    
-    std::vector<std::vector<Edge>> buckets(4);
-    // Buckets para pesos -2, -1, 0, 1 (índices 0, 1, 2, 3 respectivamente)
-    for (const auto& edge : edgeList) {
-        if (edge.weight >= -2 && edge.weight <= 1) {
-            buckets[edge.weight + 2].push_back(edge);
-        }
+// 3. Función constructora de la lista de adyacencia
+// El golazo es que está la necesidad del "nodo maestro" que será el 0 
+// Este nodo esta con todos
+std::vector<std::vector<AdjEdge>> build_adjacency_list(int n, const std::vector<Edge>& Grafo) {
+    std::vector<std::vector<AdjEdge>> adj(n+1);
+    // Poblamos la lista iterando sobre el EdgeList
+    for (int i=0 ;  i < Grafo.size(); i++) {
+        adj[Grafo[i].u].push_back({Grafo[i].v, i});
+        adj[Grafo[i].v].push_back({Grafo[i].u, i});
     }
-
-    if (buckets[0].size() > static_cast<size_t>(num_nodes - 1)) {
-        // caso borde de un mal arbol (muchos 1s)
-        return {}; 
-    }
-
-    //DSU dsu(num_nodes);
-    dsu.reset(); // reset
-    std::vector<Edge> mst;
-    mst.reserve(num_nodes-1);
-
-    // insta mete los peso -2 (los obligatorios)
-    for (const auto& edge : buckets[0]) {
-        if (dsu.unite(edge.u, edge.v)) {
-            mst.push_back(edge);
-        } else {
-            // rechazar un obligatorio esta prohibido
-            return {}; 
-        }
-    }
-
-    // Veo el resto de los pesos
-    for (int current_weight = -1; current_weight <= 1; ++current_weight) {
-        int bucket_index = current_weight + 2; 
-        for (const auto& edge : buckets[bucket_index]) {
-            if (dsu.unite(edge.u, edge.v)) {
-                // Troleo de agregar un peso prohibido
-                if (current_weight > 0) return {}; 
-                mst.push_back(edge);
-            }
-        }
-    }
-    return mst;
+    return adj;
 }
 
-
-
-// Kruskal distinto, solo busca Si es que podría existir el arbol, pero no lo consigue
-bool hasRestrictedSpanningTree(int num_nodes, const std::vector<Edge>& edgeList, DSU& dsu) {
-
-    dsu.reset();
-    int edges_added = 0;
-
-    // Fase de los pesos -2
-    int count_minus_2 = 0;
-    for (const auto& edge : edgeList) {
-        if (edge.weight == -2) {
-            count_minus_2++;
-            // Si las aristas obligatorias forman un ciclo entre sí, es imposible formar el árbol
-            if (!dsu.unite(edge.u, edge.v)) return false; 
-            edges_added++;
-        }
-    }
-
-    // Chequeos de sanidad instantáneos
-    if (count_minus_2 > num_nodes - 1) return false; // mal arbol
-    if (edges_added == num_nodes - 1) return true; // trivial
-
-    // Fase de los pesos -1
-    for (const auto& edge : edgeList) {
-        if (edge.weight == -1) {
-            if (dsu.unite(edge.u, edge.v)) {
-                edges_added++;
-                if (edges_added == num_nodes - 1) return true; // Early exit salvador
-            }
-        }
-    }
-
-    // Fase de pesos 0
-    for (const auto& edge : edgeList) {
-        if (edge.weight == 0) {
-            if (dsu.unite(edge.u, edge.v)) {
-                edges_added++;
-                if (edges_added == num_nodes - 1) return true; // Early exit salvador
-            }
-        }
-    }
-
-    // Fase de aristas prohibidas
-    for (const auto& edge : edgeList) {
-        if (edge.weight == 1) {
-            if (dsu.unite(edge.u, edge.v)) {
-                return false; 
-            }
-        }
-    }
-    return edges_added == num_nodes - 1;
-}
-
-// Conseguir vector indicatriz, se usa booleano ya que es dinámico (para los grafos aleatorios)
-std::vector<bool> getIndicatorVector(int total_edges, const std::vector<Edge>& subset) {
-    
-    // init de puros 0s
+std::vector<bool> getIndicatorVector(int total_edges, const std::vector<int>& mst_result){
     std::vector<bool> indicator(total_edges, false);
-    
-    // recorre
-    for (const auto& edge : subset) {
-        // set a 1 a medida que se lee el arbol
-        if (edge.index >= 0 && edge.index < total_edges) {
-            indicator[edge.index] = true; 
-        } else {
-            std::cerr << "Advertencia: Índice de arista (" << edge.index << ") fuera de rango.\n";
-        }
-    }
+    for (const int& e : mst_result){ indicator[e] = true;}
     return indicator;
 }
 
-// Checkeador de que es spanning tree
-bool isSpanningTree(int num_nodes, const std::vector<Edge>& fullEdgeList, const std::vector<bool>& indicator, DSU& dsu) {
-    // std::count cuenta los 'true' en el vector dinámico
-    // Check de conteo de aristas
-    if (std::count(indicator.begin(), indicator.end(), true) != (num_nodes - 1)) {
-        return false;
-    }
+void explore_zero_components(int n, int start_node, const  std::vector<std::vector<AdjEdge>>& adj, const std::vector<Edge>& Grafo,
+std::vector<bool>& visited, std::vector<int> mst_result, std::deque<AdjEdge>& dq ){
+    
+    
+    
+    std::vector<int> q0; // visitados
+    q0.push_back(start_node); // el inicial
+    visited[start_node] = true;
 
-    // check por union find
-    dsu.reset();
-    //DSU dsu(num_nodes);
-    for (size_t i = 0; i < indicator.size(); ++i) {
-        if (indicator[i]) {
-            const Edge& current_edge = fullEdgeList[i];
-            if (!dsu.unite(current_edge.u, current_edge.v)) {
-                return false; 
+    int head = 0;
+    while(head < (int)q0.size()) {
+        int curr = q0[head++];
+
+        for (const auto& e : adj[curr]) {
+            int weight = Grafo[e.index].weight;
+
+            if (weight == 1) continue; // Peso maximo ignorar 
+
+            if (!visited[e.to]) { // Si lo ha sido visitado
+
+                if (weight == -2) { // peso 0 es peso trivial (se añade)
+                    visited[e.to] = true;
+                    mst_result.push_back(e.index);
+                    q0.push_back(e.to);
+                } 
+                else if (weight == -1) { dq.push_front(e);}
+                else if (weight == 0) { dq.push_back(e); }
             }
         }
-    }   
-    return true;
+    }
 }
 
 
+std::vector<int> mst01bfs(int n, const std::vector<std::vector<AdjEdge>>& adj, const std::vector<Edge>& Grafo) {
+    std::vector<bool> visited(n, false); // lista de visitados
+    std::vector<int> mst_result; // lista de indices de aristas del mst 
+    std::deque<AdjEdge> dq; // cola de lista de adyacencia
 
+    // Función lambda para desde nodo 0
+    explore_zero_components(0,n,adj,Grafo,visited,mst_result,dq); // parte el bfs desde el nodo 0
+    if( mst_result.size() >=  n - 1) return {};
+    while (!dq.empty()) {
+        AdjEdge curr = dq.front();
+        dq.pop_front();
+
+        // Validamos si el nodo destino ya fue incorporado al MST
+        if (!visited[curr.to]) {
+            mst_result.push_back(curr.index);
+            explore_zero_components(curr.to, n, adj,Grafo, visited, mst_result,dq);
+        }
+    }
+    
+    // Este retorno es la lista de indices de aristas que componen el mst
+    return mst_result;
+}
+
+// check existencia
+bool spanningtTree01bfs(int n, const std::vector<std::vector<AdjEdge>>& adj, const std::vector<Edge>& Grafo) {
+    std::vector<bool> visited(n, false); // lista de visitados
+    std::vector<int> mst_result; // lista de indices de aristas del mst 
+    std::deque<AdjEdge> dq; // cola de lista de adyacencia
+
+    // Función lambda para desde nodo 0
+    auto explore_zero_components = [&](int start_node) {
+        std::vector<int> q0; // visitados
+        q0.push_back(start_node); // el inicial
+        visited[start_node] = true;
+
+        int head = 0;
+        while(head < (int)q0.size()) {
+            int curr = q0[head++];
+
+            for (const auto& e : adj[curr]) {
+                int weight = Grafo[e.index].weight;
+
+                if (weight == 1) continue; // Peso maximo ignorar 
+                
+                if (!visited[e.to]) { // Si lo ha sido visitado
+
+                    if (weight == -2) { // peso 0 es peso trivial (se añade)
+                        visited[e.to] = true;
+                        mst_result.push_back(e.index);
+                        q0.push_back(e.to);
+                    } 
+                    else if (weight == -1) { dq.push_front(e);}
+                    else if (weight == 0) { dq.push_back(e); }
+                }
+            }
+        }
+    };
+
+    explore_zero_components(0); // parte el bfs desde el nodo 0
+    
+    if( mst_result.size() >=  n - 1) return false;
+    while (!dq.empty()) {
+        AdjEdge curr = dq.front();
+        dq.pop_front();
+
+        // Validamos si el nodo destino ya fue incorporado al MST
+        if (!visited[curr.to]) {
+            mst_result.push_back(curr.index);
+            explore_zero_components(curr.to);
+        }
+    }
+    
+    
+    //std::cout << "mst tamaño " << mst_result.size() << "\n";
+    return mst_result.size() == n-1;
+}
+
+// Checkeador de que es spanning tree
+bool isSpanningTree(int num_nodes, const std::vector<std::vector<AdjEdge>>& adj, const std::vector<Edge>& Grafo, const std::vector<bool>& indicator) {
+
+    if (std::count(indicator.begin(), indicator.end(), true) != (num_nodes - 1)) { return false; }
+
+    std::vector<bool> visited(num_nodes, false); // lista de visitados
+    std::deque<AdjEdge> dq; // cola de lista de adyacencia
+    int peo = 0;
+
+    // Función lambda para desde nodo 0
+
+    std::vector<int> q0; // visitados
+    q0.push_back(0); // el inicial
+    visited[0] = true;
+
+    int head = 0;
+    while(head < (int)q0.size()) {
+        int curr = q0[head++];
+
+        for (const auto& e : adj[curr]) {
+
+            if (indicator[e.index] == 0){ continue; }
+    
+            if (!visited[e.to]) { visited[e.to] = true;
+                ++peo; q0.push_back(e.to);
+                
+                 } 
+            }
+        }
+    //std::cout << "este es peo " << peo << "\n";
+    return peo == num_nodes-1;
+
+}
