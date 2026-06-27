@@ -6,8 +6,7 @@
 // Estructura del Edgelist
 struct Edge {
     int index;
-    int u;
-    int v;
+    int u,v;
     int weight;
 };
 
@@ -28,10 +27,10 @@ std::vector<Edge> makeCompleteGraph(int n);
 std::vector<Edge> genErdosRenyi(int num_nodes, double proba);
 
 // Algoritmos base
-std::vector<Edge> bucketKruskalRestricted(int num_nodes, const std::vector<Edge>& edgeList, DSU& dsu);
+std::vector<int> bucketKruskalRestricted(int num_nodes, const std::vector<Edge>& edgeList, DSU& dsu);
 bool hasRestrictedSpanningTree(int num_nodes, const std::vector<Edge>& edgeList, DSU& dsu);
 
 // Utilidades de Bitstring
-std::vector<bool> getIndicatorVector(int total_edges, const std::vector<Edge>& subset);
+std::vector<bool> getIndicatorVector(int total_edges, const std::vector<int>& subset);
 bool isSpanningTree(int num_nodes, const std::vector<Edge>& fullEdgeList, const std::vector<bool>& indicator, DSU& dsu);
 

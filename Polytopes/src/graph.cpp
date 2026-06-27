@@ -47,7 +47,8 @@ std::vector<Edge> makeCompleteGraph(int n) {
     int id = 0;
     for (int i = 0; i < n; i++) {
         for (int j = i + 1; j < n; j++) {
-            edges.push_back({id++, i, j, 0});
+            edges.push_back({id,i, j, 0});
+            id++;
         }
     }
     return edges;
@@ -64,116 +65,94 @@ std::vector<Edge> genErdosRenyi(int num_nodes, double proba) {
     for (int u = 0; u < num_nodes; u++) {
         for (int v = u + 1; v < num_nodes; v++) {
             if (probDist(gen) <= proba) {
-                edgelist.push_back({edgeId++, u, v, 0});
+                edgelist.push_back({edgeId,u, v, 0});
+                edgeId++;
             }
         }
     }
     return edgelist;
 }
 
-
-// Función de Kruskal usando Bucket Sort
-// Función Kruskal restringida que retorna un vector vacío si toca una arista positiva
-
-// CASO BORDE RARO
-// SI HAY MUCHAS ARISTAS DE PESO NEGATIVO Y KRUSKAL TERMINA CON SOLO NEGATIVAS ES UN ERROR 
-// ESTO solo puede pasar si: el grafo es el mismo o si se impuso más de las aristas necesarias.
-
-
-
 // // Realización del Kruskal Optimizado
-std::vector<Edge> bucketKruskalRestricted(int num_nodes, const std::vector<Edge>& edgeList, DSU& dsu) {
+std::vector<int> bucketKruskalRestricted(int num_nodes, const std::vector<Edge>& edgeList, DSU& dsu) {
     
-    std::vector<std::vector<Edge>> buckets(4);
-    // Buckets para pesos -2, -1, 0, 1 (índices 0, 1, 2, 3 respectivamente)
-    for (const auto& edge : edgeList) {
-        if (edge.weight >= -2 && edge.weight <= 1) {
-            buckets[edge.weight + 2].push_back(edge);
-        }
-    }
-
-    if (buckets[0].size() > static_cast<size_t>(num_nodes - 1)) {
-        // caso borde de un mal arbol (muchos 1s)
-        return {}; 
-    }
-
-    //DSU dsu(num_nodes);
     dsu.reset(); // reset
-    std::vector<Edge> mst;
+    std::vector<int> mst;
     mst.reserve(num_nodes-1);
-
+    int edges_added = 0;
+    
     // insta mete los peso -2 (los obligatorios)
-    for (const auto& edge : buckets[0]) {
-        if (dsu.unite(edge.u, edge.v)) {
-            mst.push_back(edge);
-        } else {
-            // rechazar un obligatorio esta prohibido
-            return {}; 
+    for (const auto& edge :edgeList) {
+        if (edge.weight == -2){
+            if (dsu.unite(edge.u, edge.v)) {
+                mst.push_back(edge.index);
+                edges_added++;
+            }
+            else return {}; 
+        }  
+    }
+
+    if (edges_added > (num_nodes - 1)) return {};
+    if (edges_added == (num_nodes - 1)) return mst; 
+
+    // Veo el resto de los pesos
+    for (const auto& edge :edgeList){
+        if (edge.weight == -1){
+            if (dsu.unite(edge.u, edge.v)){
+                mst.push_back(edge.index);
+                edges_added++;
+                if (edges_added == num_nodes -1) return mst;
+            }
         }
     }
 
     // Veo el resto de los pesos
-    for (int current_weight = -1; current_weight <= 1; ++current_weight) {
-        int bucket_index = current_weight + 2; 
-        for (const auto& edge : buckets[bucket_index]) {
-            if (dsu.unite(edge.u, edge.v)) {
-                // Troleo de agregar un peso prohibido
-                if (current_weight > 0) return {}; 
-                mst.push_back(edge);
+    for (const auto& edge :edgeList){
+        if (edge.weight == 0){
+            if (dsu.unite(edge.u, edge.v)){
+                mst.push_back(edge.index);
+                edges_added++;
+                if (edges_added == num_nodes -1) return mst;
             }
         }
     }
-    return mst;
+    return {};
 }
 
-
-
 // Kruskal distinto, solo busca Si es que podría existir el arbol, pero no lo consigue
+// Realmente es mucho más eficiente no crear los arreglos en buckets y tenerlos en if
 bool hasRestrictedSpanningTree(int num_nodes, const std::vector<Edge>& edgeList, DSU& dsu) {
 
-    dsu.reset();
+dsu.reset();
     int edges_added = 0;
 
-    // Fase de los pesos -2
-    int count_minus_2 = 0;
+    // FASE 1: Pesos -2
     for (const auto& edge : edgeList) {
         if (edge.weight == -2) {
-            count_minus_2++;
-            // Si las aristas obligatorias forman un ciclo entre sí, es imposible formar el árbol
             if (!dsu.unite(edge.u, edge.v)) return false; 
             edges_added++;
         }
     }
+    
+    if (edges_added > num_nodes - 1) return false;
+    if (edges_added == num_nodes - 1) return true;
 
-    // Chequeos de sanidad instantáneos
-    if (count_minus_2 > num_nodes - 1) return false; // mal arbol
-    if (edges_added == num_nodes - 1) return true; // trivial
-
-    // Fase de los pesos -1
+    // FASE 2: Pesos -1
     for (const auto& edge : edgeList) {
         if (edge.weight == -1) {
             if (dsu.unite(edge.u, edge.v)) {
                 edges_added++;
-                if (edges_added == num_nodes - 1) return true; // Early exit salvador
+                if (edges_added == num_nodes - 1) return true;
             }
         }
     }
 
-    // Fase de pesos 0
+    // FASE 3: Pesos 0
     for (const auto& edge : edgeList) {
         if (edge.weight == 0) {
             if (dsu.unite(edge.u, edge.v)) {
                 edges_added++;
-                if (edges_added == num_nodes - 1) return true; // Early exit salvador
-            }
-        }
-    }
-
-    // Fase de aristas prohibidas
-    for (const auto& edge : edgeList) {
-        if (edge.weight == 1) {
-            if (dsu.unite(edge.u, edge.v)) {
-                return false; 
+                if (edges_added == num_nodes - 1) return true;
             }
         }
     }
@@ -181,20 +160,15 @@ bool hasRestrictedSpanningTree(int num_nodes, const std::vector<Edge>& edgeList,
 }
 
 // Conseguir vector indicatriz, se usa booleano ya que es dinámico (para los grafos aleatorios)
-std::vector<bool> getIndicatorVector(int total_edges, const std::vector<Edge>& subset) {
-    
+std::vector<bool> getIndicatorVector(int total_edges, const std::vector<int>& subset) {
+
     // init de puros 0s
     std::vector<bool> indicator(total_edges, false);
     
     // recorre
-    for (const auto& edge : subset) {
-        // set a 1 a medida que se lee el arbol
-        if (edge.index >= 0 && edge.index < total_edges) {
-            indicator[edge.index] = true; 
-        } else {
-            std::cerr << "Advertencia: Índice de arista (" << edge.index << ") fuera de rango.\n";
-        }
-    }
+    for (int id: subset)  {
+        indicator[id] = true;
+    } 
     return indicator;
 }
 
@@ -219,6 +193,5 @@ bool isSpanningTree(int num_nodes, const std::vector<Edge>& fullEdgeList, const 
     }   
     return true;
 }
-
 
 

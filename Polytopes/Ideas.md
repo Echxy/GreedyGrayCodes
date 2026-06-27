@@ -16,3 +16,32 @@ g++ -O3 -std=c++17 -Iinclude main.cpp src/graph.cpp src/math_utils.cpp src/branc
 // Compilar visualizador
 g++ -O3 -std=c++17  visual.cpp -o visual
 .\visual
+
+/// Comentarios del codigo
+A partir de lo visto en el profiler tenemos lo siguiente:
+
+K10 en su total arboles 10e8  se tardó 8minutos y 50 segundos sin profiler flag
+
+visto en ER  viendo a distintos niveles de cantidad de aristas bajo misma cantidad de arboles 
+tenemos que el tiempo crece cuadratico a la cantidad de aristas de un grafo, es un crecimiento lineal en vertices.
+
+La conexidad del grafo tiene un costo implicito.
+
+El cuello de botella durisimo es el 
+hasRestrictedSpanningTree  con 40-80%   del costo
+lo siguiente es el costo de DSU, pero el 80% de estos son del anterior.
+
+La Busqueda binaria es imposible para branching pq no es monotono, por ende no se puede reducir la cantidad
+de llamada de SpT
+
+El DSU es de costo óptimo de constante de ackerman creo
+BFS no es más óptimo por el tema de que el "kruskal"
+termina solo haciendo una lectura de todas las aristas pal bucketsort
+y luego peor de los casos es DSU veces el intervalo
+siquiera armar el adj lista puede que sea más costoso
+
+ER n1000 p03 MXT 10mil arboles 500mil aristas.
+  %   cumulative   self  calls       self     total 
+96.30   440.35   440.35  1649379     0.27     0.27  hasRestrictedSpanningTree
+0.28    455.26     1.27  1664450000  0.00     0.00  DSU::unite(int, int)
+1.78    448.51     8.16  19999       0.41    22.49  branching
