@@ -13,13 +13,14 @@ int main() {
 
 
     // variables iniciales
-    int num_nodes = 11;
+    int num_nodes = 1000;
     double p = 0.3;
-    long long MAX_TXT = 10e10; // no quiero más de 10 mil árboles
+    long long MAX_TXT = 10e3; // no quiero más de 10 mil árboles
 
     DSU global_dsu(num_nodes);
     std::vector<int> wminus2_global;
     std::vector<int> w0_global;
+    std::vector<int> wminus1_global;
 
 
     std::vector<Edge> Grafo = makeCompleteGraph(num_nodes);
@@ -30,8 +31,8 @@ int main() {
     //w0_global.reserve(total_edges);
 
 
-    long long spanningTreeCount = countSpanningTrees(num_nodes, Grafo);
-    std::cout << "Cantidad de aristas reales: " << total_edges << "\n";
+    //long long spanningTreeCount = countSpanningTrees(num_nodes, Grafo);
+    //std::cout << "Cantidad de aristas reales: " << total_edges << "\n";
 
     // // Preparo el archivo para darle el output
     // bool txtcheck = false;
@@ -43,10 +44,13 @@ int main() {
     //     }
     // } else { std::cout << "Por tu bien no voy a crear el txt \n";}
     
+    
     // Mi árbol inicial será un kruskal con solo pesos 0
-    // Obtenemos vector de booleanos de largo total_edges
-    std::vector<int> T0 = bucketKruskalRestricted(num_nodes, Grafo, global_dsu);
+    for (int i = 0; i < total_edges; i++) w0_global.push_back(i);
+    std::vector<int> T0 = bucketKruskalRestricted(num_nodes, Grafo, global_dsu, wminus2_global, wminus1_global, w0_global);
     std::vector<bool> binario = getIndicatorVector(total_edges, T0);
+
+    w0_global.clear();
 
     // Check
     // if (isSpanningTree(num_nodes, Grafo, binario, global_dsu)) std::cout << "T0 es un arbol recubridor.\n";
@@ -73,15 +77,35 @@ int main() {
         
         // En exito preparo para kruskal de hamming distance
         // si el bitstring en k=1 peso -1, k=0 peso 0
-        for (int k = 0; k < beta - 1; k++) { Grafo[k].weight = -bitstring[k];}
-        Grafo[beta - 1].weight = 3*bitstring[beta - 1] -2;
+
+         wminus1_global.clear();
+         wminus2_global.clear();
+         w0_global.clear();
+
+
+        for (int k = 0; k < beta-1; k++){
+            if(bitstring[k]){
+                wminus1_global.push_back(k);
+            } else{
+                w0_global.push_back(k);
+            }
+        }
+        // for (int k = 0; k < beta - 1; k++) { Grafo[k].weight = -bitstring[k];}
+        //Grafo[beta - 1].weight = 3*bitstring[beta - 1] -2;
+        if(!bitstring[beta-1]) wminus2_global.push_back(beta-1);
 
         // si el bitstring en k=1 peso -2, k=0 peso 1
-        for (size_t k = beta; k < Grafo.size(); k++) { Grafo[k].weight = -3*bitstring[k] +1; }
+        for (size_t k = beta; k < total_edges; k++){
+            if (bitstring[k]) wminus2_global.push_back(k);
+        }
+
+        //for (size_t k = beta; k < Grafo.size(); k++) { Grafo[k].weight = -3*bitstring[k] +1; }
 
 
-        std::vector<int> mst = bucketKruskalRestricted(num_nodes, Grafo, global_dsu);
+        std::vector<int> mst = bucketKruskalRestricted(num_nodes, Grafo, global_dsu, wminus2_global, wminus1_global, w0_global);
         bitstring = getIndicatorVector(total_edges, mst);
+       
+        
 
 
         // if(txtcheck){ for (bool bit : bitstring) { archivo << (bit ? '1' : '0'); archivo << '\n';}} 
@@ -95,7 +119,7 @@ int main() {
     //archivo.close();
     
     std::cout << "Total de arboles recubridores encontrados: " << conteo_arboles << "\n";
-    std::cout << "Total de arboles segun Kirchhoff: " << spanningTreeCount << "\n";
+    //std::cout << "Total de arboles segun Kirchhoff: " << spanningTreeCount << "\n";
     
     return 0;
 }

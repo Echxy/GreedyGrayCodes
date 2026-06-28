@@ -47,7 +47,7 @@ std::vector<Edge> makeCompleteGraph(int n) {
     int id = 0;
     for (int i = 0; i < n; i++) {
         for (int j = i + 1; j < n; j++) {
-            edges.push_back({id,i, j, 0});
+            edges.push_back({i, j});
             id++;
         }
     }
@@ -65,7 +65,7 @@ std::vector<Edge> genErdosRenyi(int num_nodes, double proba) {
     for (int u = 0; u < num_nodes; u++) {
         for (int v = u + 1; v < num_nodes; v++) {
             if (probDist(gen) <= proba) {
-                edgelist.push_back({edgeId,u, v, 0});
+                edgelist.push_back({u, v});
                 edgeId++;
             }
         }
@@ -74,46 +74,37 @@ std::vector<Edge> genErdosRenyi(int num_nodes, double proba) {
 }
 
 // // Realización del Kruskal Optimizado
-std::vector<int> bucketKruskalRestricted(int num_nodes, const std::vector<Edge>& edgeList, DSU& dsu) {
+std::vector<int> bucketKruskalRestricted(int num_nodes, const std::vector<Edge>& G, DSU& dsu,
+std::vector<int>& wminus2, std::vector<int>& wminus1, std::vector<int>& w0) {
     
     dsu.reset(); // reset
     std::vector<int> mst;
     mst.reserve(num_nodes-1);
     int edges_added = 0;
     
-    // insta mete los peso -2 (los obligatorios)
-    for (const auto& edge :edgeList) {
-        if (edge.weight == -2){
-            if (dsu.unite(edge.u, edge.v)) {
-                mst.push_back(edge.index);
-                edges_added++;
-            }
-            else return {}; 
-        }  
+    for (int i: wminus2){
+        if (!dsu.unite(G[i].u, G[i].v)) return {};
+        mst.push_back(i); 
+        edges_added++;
     }
 
     if (edges_added > (num_nodes - 1)) return {};
     if (edges_added == (num_nodes - 1)) return mst; 
 
     // Veo el resto de los pesos
-    for (const auto& edge :edgeList){
-        if (edge.weight == -1){
-            if (dsu.unite(edge.u, edge.v)){
-                mst.push_back(edge.index);
-                edges_added++;
-                if (edges_added == num_nodes -1) return mst;
-            }
+    for (int i: wminus1){
+        if (dsu.unite(G[i].u, G[i].v)){
+            mst.push_back(i);
+            edges_added++;
+            if (edges_added == num_nodes-1) return mst;
         }
     }
-
-    // Veo el resto de los pesos
-    for (const auto& edge :edgeList){
-        if (edge.weight == 0){
-            if (dsu.unite(edge.u, edge.v)){
-                mst.push_back(edge.index);
-                edges_added++;
-                if (edges_added == num_nodes -1) return mst;
-            }
+    
+    for (int i: w0){
+        if (dsu.unite(G[i].u, G[i].v)){
+            mst.push_back(i);
+            edges_added++;
+            if (edges_added == num_nodes-1) return mst;
         }
     }
     return {};
@@ -160,20 +151,18 @@ std::vector<bool> getIndicatorVector(int total_edges, const std::vector<int>& su
 }
 
 // Checkeador de que es spanning tree
-bool isSpanningTree(int num_nodes, const std::vector<Edge>& fullEdgeList, const std::vector<bool>& indicator, DSU& dsu) {
+bool isSpanningTree(int num_nodes, const std::vector<Edge>& G, const std::vector<bool>& indicator, DSU& dsu) {
     // std::count cuenta los 'true' en el vector dinámico
     // Check de conteo de aristas
     if (std::count(indicator.begin(), indicator.end(), true) != (num_nodes - 1)) {
         return false;
     }
-
-    // check por union find
     dsu.reset();
-    //DSU dsu(num_nodes);
+    // check por union find
+    
     for (size_t i = 0; i < indicator.size(); ++i) {
         if (indicator[i]) {
-            const Edge& current_edge = fullEdgeList[i];
-            if (!dsu.unite(current_edge.u, current_edge.v)) {
+            if (!dsu.unite(G[i].u, G[i].v)) {
                 return false; 
             }
         }

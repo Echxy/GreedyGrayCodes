@@ -5,9 +5,7 @@
 
 // Estructura del Edgelist
 struct Edge {
-    int index;
     int u,v;
-    int weight;
 };
 
 // Estructura del unionfind para kruskal
@@ -27,7 +25,8 @@ std::vector<Edge> makeCompleteGraph(int n);
 std::vector<Edge> genErdosRenyi(int num_nodes, double proba);
 
 // Algoritmos base
-std::vector<int> bucketKruskalRestricted(int num_nodes, const std::vector<Edge>& edgeList, DSU& dsu);
+std::vector<int> bucketKruskalRestricted(int num_nodes, const std::vector<Edge>& G, DSU& dsu,
+std::vector<int>& wminus2, std::vector<int>& wminus1, std::vector<int>& w0);
 bool hasRestrictedSpanningTree(int n, const std::vector<Edge>& G, DSU& dsu,
 std::vector<int>& wminus2, std::vector<int>& w0);
 
