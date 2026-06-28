@@ -121,42 +121,29 @@ std::vector<int> bucketKruskalRestricted(int num_nodes, const std::vector<Edge>&
 
 // Kruskal distinto, solo busca Si es que podría existir el arbol, pero no lo consigue
 // Realmente es mucho más eficiente no crear los arreglos en buckets y tenerlos en if
-bool hasRestrictedSpanningTree(int num_nodes, const std::vector<Edge>& edgeList, DSU& dsu) {
+// las llamadas de esta función son sin el peso -1
 
-dsu.reset();
+bool hasRestrictedSpanningTree(int n, const std::vector<Edge>& G, DSU& dsu,
+std::vector<int>& wminus2, std::vector<int>& w0){
+
+    dsu.reset();
     int edges_added = 0;
 
-    // FASE 1: Pesos -2
-    for (const auto& edge : edgeList) {
-        if (edge.weight == -2) {
-            if (!dsu.unite(edge.u, edge.v)) return false; 
+    for (int i: wminus2){
+        if (!dsu.unite(G[i].u, G[i].v)) return false; 
+        edges_added++;
+    }
+
+    if (edges_added > n-1) return false;
+    if (edges_added == n-1) return true;
+
+    for (int i: w0){
+        if (dsu.unite(G[i].u, G[i].v)) {
             edges_added++;
+            if (edges_added == n-1) return true;
         }
     }
-    
-    if (edges_added > num_nodes - 1) return false;
-    if (edges_added == num_nodes - 1) return true;
-
-    // FASE 2: Pesos -1
-    for (const auto& edge : edgeList) {
-        if (edge.weight == -1) {
-            if (dsu.unite(edge.u, edge.v)) {
-                edges_added++;
-                if (edges_added == num_nodes - 1) return true;
-            }
-        }
-    }
-
-    // FASE 3: Pesos 0
-    for (const auto& edge : edgeList) {
-        if (edge.weight == 0) {
-            if (dsu.unite(edge.u, edge.v)) {
-                edges_added++;
-                if (edges_added == num_nodes - 1) return true;
-            }
-        }
-    }
-    return edges_added == num_nodes - 1;
+    return edges_added == n-1;
 }
 
 // Conseguir vector indicatriz, se usa booleano ya que es dinámico (para los grafos aleatorios)

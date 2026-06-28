@@ -40,8 +40,17 @@ termina solo haciendo una lectura de todas las aristas pal bucketsort
 y luego peor de los casos es DSU veces el intervalo
 siquiera armar el adj lista puede que sea más costoso
 
-ER n1000 p03 MXT 10mil arboles 500mil aristas.
+K1000 MXT 10mil arboles 500mil aristas.
   %   cumulative   self  calls       self     total 
 96.30   440.35   440.35  1649379     0.27     0.27  hasRestrictedSpanningTree
 0.28    455.26     1.27  1664450000  0.00     0.00  DSU::unite(int, int)
 1.78    448.51     8.16  19999       0.41    22.49  branching
+
+// idea 27 strat
+el cuello de botella es spanning tree, y podría en branching como 
+solo trabaja con pesos -2 y 0 que quiero ver podría meter los indices
+en dos vectores y gg   sería  ackerman*m, los cargo en memoria y corto
+la cantidad de hasRestrictedSpanning trees  si pongo un  if  w-2 <= n-1  en branching
+
+Ahora ese mismo K1000 MXT 10mil arboles 500mil aristas es de tiempo 10 segundos
+
