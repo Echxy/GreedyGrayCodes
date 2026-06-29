@@ -7,6 +7,6 @@
 int branching(
     std::stack<std::tuple<int, int, int>>& Stack, 
     const std::vector<Edge>& Grafo, 
-    const std::vector<bool>& bitstring, 
+    const std::vector<char>& bitstring, 
     int lower_bound, int upper_bound, int num_nodes, DSU& dsu,
-    std::vector<int>& wminus2, std::vector<int>& w0);
+    std::vector<int>& wminus2);

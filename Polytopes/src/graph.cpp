@@ -2,44 +2,35 @@
 #include <numeric> // para el std::iota
 #include <random>
 #include <iostream>
-#include <algorithm> // para std::count
+#include <algorithm> // para std::count y std::swap
 
 
-// Union Find
+// Constructor: Pedimos la memoria dinámica UNA SOLA VEZ al sistema operativo
 DSU::DSU(int n) {
-    parent.resize(n);
-    rank.resize(n);
-    reset(); // init
+    parent = new int[n];
+    rank = new int[n];
+    // Matemáticamente, un árbol recubridor no superará 'n' uniones base
+    historial = new Cambio[n]; 
+    reset(n);
 }
 
-int DSU::find(int i) {
-    if (parent[i] == i) return i;
-    return parent[i] = find(parent[i]);
+// Destructor: Evita fugas de memoria (Memory Leaks) cuando el programa termine
+DSU::~DSU() {
+    delete[] parent;
+    delete[] rank;
+    delete[] historial;
 }
 
-bool DSU::unite(int i, int j) {
-    int root_i = find(i);
-    int root_j = find(j);
-
-    if (root_i != root_j) {
-        if (rank[root_i] < rank[root_j]) {
-            parent[root_i] = root_j;
-        } else if (rank[root_i] > rank[root_j]) {
-            parent[root_j] = root_i;
-        } else {
-            parent[root_j] = root_i;
-            rank[root_i]++;
-        }
-        return true; 
+// Reset: Limpia los arreglos. 
+// (Nota: Gracias al Rollback, esto casi nunca deberías tener que llamarlo,
+// excepto en la inicialización).
+void DSU::reset(int n) {
+    for(int i = 0; i < n; ++i) {
+        parent[i] = i;
+        rank[i] = 0;
     }
-    return false; 
+    hist_size = 0;
 }
-
-void DSU::reset() {
-    std::iota(parent.begin(), parent.end(), 0);
-    std::fill(rank.begin(), rank.end(), 0);
-}
-
 
 // Creación del grafo completo y entrega su edgelist
 std::vector<Edge> makeCompleteGraph(int n) {
@@ -73,30 +64,39 @@ std::vector<Edge> genErdosRenyi(int num_nodes, double proba) {
     return edgelist;
 }
 
-// // Realización del Kruskal Optimizado
-std::vector<int> bucketKruskalRestricted(int num_nodes, const std::vector<Edge>& G, DSU& dsu,
+// // Realización del Kruskal Optimizado ultra optimizado, se asume que si hay arbol
+void bucketKruskalRestricted(int num_nodes, const std::vector<Edge>& G, std::vector<int>& mst, DSU& dsu,
 std::vector<int>& wminus2, std::vector<int>& wminus1, std::vector<int>& w0) {
     
-    dsu.reset(); // reset
-    std::vector<int> mst;
-    mst.reserve(num_nodes-1);
+    mst.clear();
     int edges_added = 0;
-    
+
     for (int i: wminus2){
-        if (!dsu.unite(G[i].u, G[i].v)) return {};
-        mst.push_back(i); 
-        edges_added++;
+        if(dsu.unite(G[i].u, G[i].v)){
+            mst.push_back(i); 
+            edges_added++;
+        }
+        else{
+            dsu.rollback(edges_added);
+            return;
+        }
     }
 
-    if (edges_added > (num_nodes - 1)) return {};
-    if (edges_added == (num_nodes - 1)) return mst; 
+
+    if (edges_added == (num_nodes - 1)){
+        dsu.rollback(edges_added);
+        return; 
+    } 
 
     // Veo el resto de los pesos
     for (int i: wminus1){
         if (dsu.unite(G[i].u, G[i].v)){
             mst.push_back(i);
             edges_added++;
-            if (edges_added == num_nodes-1) return mst;
+            if (edges_added == num_nodes-1) {
+                dsu.rollback(edges_added);
+                return;
+            }
         }
     }
     
@@ -104,70 +104,79 @@ std::vector<int>& wminus2, std::vector<int>& wminus1, std::vector<int>& w0) {
         if (dsu.unite(G[i].u, G[i].v)){
             mst.push_back(i);
             edges_added++;
-            if (edges_added == num_nodes-1) return mst;
+            if (edges_added == num_nodes-1) {
+                dsu.rollback(edges_added);
+                return;
+            }
         }
     }
-    return {};
+    return;
 }
 
 // Kruskal distinto, solo busca Si es que podría existir el arbol, pero no lo consigue
 // Realmente es mucho más eficiente no crear los arreglos en buckets y tenerlos en if
 // las llamadas de esta función son sin el peso -1
+bool hasRestrictedSpanningTree(int n, const std::vector<Edge>& G, DSU& dsu, const int& w0, int wminus2size){
 
-bool hasRestrictedSpanningTree(int n, const std::vector<Edge>& G, DSU& dsu,
-std::vector<int>& wminus2, std::vector<int>& w0){
-
-    dsu.reset();
     int edges_added = 0;
+    if (wminus2size == n-1) return true;
 
-    for (int i: wminus2){
-        if (!dsu.unite(G[i].u, G[i].v)) return false; 
-        edges_added++;
-    }
-
-    if (edges_added > n-1) return false;
-    if (edges_added == n-1) return true;
-
-    for (int i: w0){
+    for (int i = 0; i < w0; i++){
         if (dsu.unite(G[i].u, G[i].v)) {
             edges_added++;
-            if (edges_added == n-1) return true;
+            if (edges_added == (n-1) - wminus2size) {
+                dsu.rollback(edges_added);
+                return true;
+            }
         }
     }
-    return edges_added == n-1;
+    dsu.rollback(edges_added);
+    return false;
 }
 
 // Conseguir vector indicatriz, se usa booleano ya que es dinámico (para los grafos aleatorios)
-std::vector<bool> getIndicatorVector(int total_edges, const std::vector<int>& subset) {
-
-    // init de puros 0s
-    std::vector<bool> indicator(total_edges, false);
-    
-    // recorre
-    for (int id: subset)  {
+int getIndicatorVector(int total_edges, const std::vector<int>& subset, std::vector<char>& indicator) {
+    // assign de puros 0s, // recorre
+    indicator.assign(total_edges, false);
+    for (int id: subset) {
         indicator[id] = true;
     } 
-    return indicator;
+    return 0;
 }
 
 // Checkeador de que es spanning tree
-bool isSpanningTree(int num_nodes, const std::vector<Edge>& G, const std::vector<bool>& indicator, DSU& dsu) {
+bool isSpanningTree(int num_nodes, const std::vector<Edge>& G, const std::vector<char>& indicator, DSU& dsu) {
     // std::count cuenta los 'true' en el vector dinámico
     // Check de conteo de aristas
     if (std::count(indicator.begin(), indicator.end(), true) != (num_nodes - 1)) {
         return false;
     }
-    dsu.reset();
+    //dsu.reset();
     // check por union find
-    
+    int edges_added = 0;
     for (size_t i = 0; i < indicator.size(); ++i) {
         if (indicator[i]) {
             if (!dsu.unite(G[i].u, G[i].v)) {
+                dsu.rollback(edges_added);
                 return false; 
+            }
+            else { 
+                edges_added++;
             }
         }
     }   
+    dsu.rollback(edges_added);
     return true;
 }
 
 
+bool GreyCodeCheck(std::vector<char> mst1, std::vector<char>mst2){
+
+    int diff = 0;
+    for (int i = 0 ; i<mst1.size(); i++){
+        if( mst1[i] ^ mst2[i] != 0){
+            diff++;
+        }
+    }
+    return diff == 2;
+}

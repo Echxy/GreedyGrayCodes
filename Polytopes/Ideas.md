@@ -52,5 +52,8 @@ solo trabaja con pesos -2 y 0 que quiero ver podría meter los indices
 en dos vectores y gg   sería  ackerman*m, los cargo en memoria y corto
 la cantidad de hasRestrictedSpanning trees  si pongo un  if  w-2 <= n-1  en branching
 
-Ahora ese mismo K1000 MXT 10mil arboles 500mil aristas es de tiempo 10 segundos
+Ahora ese mismo K1000 MXT 10mil arboles 500mil aristas es de tiempo 10 segundos, aplicando esta idea adicionalmente a kruskal todo baja a 8.
+
+Con todos los cambios anteriores se termina con el ejemplo de que 
+Erdos renyi de n5000 p=0.5  6248242 aristas y 10mil arboles se tarda 90segundos 
 
