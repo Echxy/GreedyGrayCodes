@@ -8,63 +8,40 @@
 #include "include/graph.hpp" // Asegúrate de que esto incluye tu struct Edge y makeCompleteGraph
 #include "include/math_utils.hpp"
 #include "include/branching.hpp"
+#include "include/extras.hpp"
 
 using namespace std;
 
-
-bool check_pivot_condition(const std::vector<bool>& t1, 
-                           const std::vector<bool>& t2, 
-                           const std::vector<Edge>& Grafo) {
-    
-    int diferencias = 0;
-    int arista_saliente = -1;
-    int arista_entrante = -1;
-
-    // 1. Búsqueda simultánea de diferencias
-    for (size_t i = 0; i < t1.size(); ++i) {
-        if (t1[i] != t2[i]) {
-            diferencias++;
-            
-            // OPTIMIZACIÓN CRÍTICA (Early Exit): 
-            if (diferencias > 2) {
-                return false; 
-            }
-
-            // Identificamos quién entra y quién sale
-            if (t1[i]) {
-                arista_saliente = i; // Estaba en T1, pero se apagó en T2
-            } else {
-                arista_entrante = i; // No estaba en T1, pero se encendió en T2
-            }
-        }
-    }
-    if (diferencias != 2) cout << "tonto\n";
-
-    // 3. Verificación de la propiedad estructural (Compartir Vértice)
-    const Edge& e_out = Grafo[arista_saliente];
-    const Edge& e_in  = Grafo[arista_entrante];
-
-    bool comparten_nodo = (e_out.u == e_in.u) || (e_out.u == e_in.v) ||
-                          (e_out.v == e_in.u) || (e_out.v == e_in.v);
-
-    return comparten_nodo;
-}
-
 int main() {
-    int num_nodes = 5; 
+
+    // Creo el completo
+    int num_nodes = 4; 
     vector<Edge> Grafo = makeCompleteGraph(num_nodes);
     int total_edges = Grafo.size();
     DSU global_dsu(num_nodes);
+    std::vector<int> wminus2_global;
+    std::vector<int> w0_global;
+    std::vector<int> wminus1_global;
+    std::vector<int> ww;
+
+    std::vector<int> mst;
+    mst.reserve(num_nodes-1);
+    std::vector<char> bitstring_global;
+    std::vector<char> bit2;
+    bitstring_global.reserve(total_edges);
+
+
 
     // LEER LA LISTA DE SECUENCIAS
-    string archivoEntrada = "Resultados/bitsetk5.txt";
+    string archivoEntrada = "Resultados/bitsetk4.txt";
     ifstream input(archivoEntrada);
-    
     if (!input.is_open()) {
         cerr << "❌ Error: No se pudo abrir " << archivoEntrada << "\n";
         return 1;
     }
 
+
+    // Separa en secuencias
     vector<string> secuencias;
     string linea;
     while (getline(input, linea)) {
@@ -78,49 +55,88 @@ int main() {
         return 1;
     }
 
+
+
+
     //// Perdón codigo pero vamos a iterar en todas las secuencias
-
-
     for (size_t i = 0; i < secuencias.size(); i++) {
 
         bool pivote_exito = true;
 
         // Crear T0 
-        std::vector<bool> binario;
+        for (int i = 0; i < total_edges; i++) w0_global.push_back(i);
+        
+        std::vector<char> bitstring_global;
+        std::vector<char> bit2;
+        bit2.reserve(total_edges);
+        std::vector<int> mst;
         for (char c : secuencias[i]){
-            binario.push_back(c == '1');
+            bitstring_global.push_back(c - '0');
         }
+
+
+
+        w0_global.clear();
         
         int lower_bound = 1;
         int upper_bound = total_edges;
 
         std::stack<std::tuple<int, int, int>> stack;
 
-        branching(stack, Grafo, binario, lower_bound, upper_bound, num_nodes, global_dsu);
-        std::vector<bool> bitstringA = binario;
-        std::vector<bool> bitstringB = bitstringA;
+        branching(stack, Grafo, bitstring_global, lower_bound, upper_bound, num_nodes, global_dsu,ww);
+
+        bit2 = bitstring_global;
 
         while (!stack.empty() && pivote_exito) {
             auto [lb, ub, beta] = stack.top();
             stack.pop();
 
-            std::vector<bool>bitstringA = bitstringB;
+            bit2 = bitstring_global;
             
-            for (int k = 0; k < beta - 1; k++) Grafo[k].weight = bitstringA[k] ? -1 : 0;
-            Grafo[beta - 1].weight = bitstringA[beta - 1] ? 1 : -2;
-            for (int k = beta; k < Grafo.size(); k++) Grafo[k].weight = bitstringA[k] ? -2 : 1;
+            wminus1_global.clear();
+            wminus2_global.clear();
+            w0_global.clear();
 
-            std::vector<Edge> mst = bucketKruskalRestricted(num_nodes, Grafo, global_dsu);
-            bitstringB = getIndicatorVector(total_edges, mst);
+            for (int k = 0; k < beta-1; k++){
+                if(bitstring_global[k]){
+                    wminus1_global.push_back(k);
+                } else{
+                    w0_global.push_back(k);
+                }
+            }
+            
 
-            if (bitstringA == bitstringB) cout << "imbecil\n";
-            bool pivotcheck = check_pivot_condition(bitstringA, bitstringB, Grafo);
+            if(!bitstring_global[beta-1]) wminus2_global.push_back(beta-1);
+
+            for( size_t k = beta; k < total_edges; k++){
+                if (bitstring_global[k]) wminus2_global.push_back(k);
+            }
+
+            bucketKruskalRestricted(num_nodes, Grafo, mst, global_dsu, wminus2_global, wminus1_global, w0_global);
+            getIndicatorVector(total_edges, mst, bitstring_global);
+
+
+        
+
+            if (bitstring_global == bit2) cout << "imbecil\n";
+            bool pivotcheck = check_pivot_condition(bitstring_global, bit2, Grafo);
             if(!pivotcheck){
                 // dio malo
+                std::cout << "stringA: "; 
+                for (char c: bitstring_global){
+                    std::cout << static_cast<int>(c);
+                };
+                
+                std::cout << " StringB: ";
+                for (char c: bit2){
+                    std::cout << static_cast<int>(c);
+                };
+                std::cout << "\n"; 
                 pivote_exito = false;
             } 
-            branching(stack, Grafo, bitstringB, beta + 1, ub, num_nodes, global_dsu);
-            branching(stack, Grafo, bitstringB, 1, beta - 1, num_nodes, global_dsu);
+
+            branching(stack, Grafo, bitstring_global, beta + 1, ub, num_nodes, global_dsu,ww);
+            branching(stack, Grafo, bitstring_global, 1, beta - 1, num_nodes, global_dsu,ww);
 
         }
 
@@ -129,7 +145,7 @@ int main() {
             cout << secuencias[i] << " es el ganador\n" ;
         }
         else{
-            cout << secuencias[i] << " perdedoffffffffffffffffffffffffr\n";
+            cout << secuencias[i] << " perdedorrrrrrrrrrrrrrrrrrrrrrrrrrrr\n";
         }
 
     }

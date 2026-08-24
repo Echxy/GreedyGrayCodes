@@ -116,15 +116,28 @@ std::vector<int>& wminus2, std::vector<int>& wminus1, std::vector<int>& w0) {
 // Kruskal distinto, solo busca Si es que podría existir el arbol, pero no lo consigue
 // Realmente es mucho más eficiente no crear los arreglos en buckets y tenerlos en if
 // las llamadas de esta función son sin el peso -1
-bool hasRestrictedSpanningTree(int n, const std::vector<Edge>& G, DSU& dsu, const int& w0, int wminus2size){
+bool hasRestrictedSpanningTree(int n, const std::vector<Edge>& G, DSU& dsu, const int& w0, std::vector<int>& wminus2){
 
     int edges_added = 0;
-    if (wminus2size == n-1) return true;
+    
+    for (int i: wminus2){
+        if (!dsu.unite(G[i].u, G[i].v)){
+            dsu.rollback(edges_added);
+            return false;
+        }
+        edges_added++;
+    }
+
+        if (edges_added == (n-1)){
+        dsu.rollback(edges_added);
+        return true; 
+    } 
+
 
     for (int i = 0; i < w0; i++){
         if (dsu.unite(G[i].u, G[i].v)) {
             edges_added++;
-            if (edges_added == (n-1) - wminus2size) {
+            if (edges_added == (n-1)) {
                 dsu.rollback(edges_added);
                 return true;
             }
@@ -160,9 +173,8 @@ bool isSpanningTree(int num_nodes, const std::vector<Edge>& G, const std::vector
                 dsu.rollback(edges_added);
                 return false; 
             }
-            else { 
-                edges_added++;
-            }
+            edges_added++;
+  
         }
     }   
     dsu.rollback(edges_added);

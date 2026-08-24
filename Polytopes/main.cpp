@@ -13,21 +13,22 @@ int main() {
 
 
     // variables iniciales
-    int num_nodes = 5000;
-    double p = 0.5;
-    long long MAX_TXT = 1e4; // no quiero más de 10 mil árboles
+    int num_nodes = 5;
+    //double p = 0.5;
+    long long MAX_TXT = 1e7; // no quiero más de 10 mil árboles
 
 
     DSU global_dsu(num_nodes);
     std::vector<int> wminus2_global;
     std::vector<int> w0_global;
     std::vector<int> wminus1_global;
+    std::vector<int> ww;
 
     std::vector<int> mst;
     mst.reserve(num_nodes-1);
 
-    //std::vector<Edge> Grafo = makeCompleteGraph(num_nodes);
-    std::vector<Edge> Grafo = genErdosRenyi(num_nodes, p);
+    std::vector<Edge> Grafo = makeCompleteGraph(num_nodes);
+    //std::vector<Edge> Grafo = genErdosRenyi(num_nodes, p);
 
     int total_edges = Grafo.size();
     std::vector<char> bitstring_global;
@@ -39,14 +40,14 @@ int main() {
     std::cout << "Cantidad de aristas reales: " << total_edges << "\n";
 
     // // Preparo el archivo para darle el output
-    // bool txtcheck = true;
-    // std::ofstream archivo("Resultados/bitsetk5.txt");
-    // if (txtcheck) {
-    //     if (!archivo.is_open()) {
-    //         std::cerr << "Error al abrir el archivo para escribir.\n";
-    //         return 1;
-    //     }
-    // } else { std::cout << "Por tu bien no voy a crear el txt \n";}
+    bool txtcheck = true;
+    std::ofstream archivo("Resultados/bitsetk5.txt");
+    if (txtcheck) {
+        if (!archivo.is_open()) {
+            std::cerr << "Error al abrir el archivo para escribir.\n";
+            return 1;
+        }
+    } else { std::cout << "Por tu bien no voy a crear el txt \n";}
     
     
     // Mi árbol inicial será un kruskal con solo pesos 0
@@ -60,10 +61,10 @@ int main() {
     if (isSpanningTree(num_nodes, Grafo, bitstring_global, global_dsu)) std::cout << "T0 es un arbol recubridor.\n";
     // else std::cout << "T0 NO es un arbol recubridor.\n";
 
-    // if(txtcheck){
-    //     for (bool bit : bitstring_global) archivo << (bit ? '1' : '0');
-    //     archivo << '\n'; // Salto de línea para que quede un árbol por fila
-    // }
+    if(txtcheck){
+        for (bool bit : bitstring_global) archivo << (bit ? '1' : '0');
+        archivo << '\n'; // Salto de línea para que quede un árbol por fila
+    }
 
     // Valores iniciales
     int lower_bound = 1;
@@ -73,7 +74,7 @@ int main() {
     long long conteo_arboles = 1;
 
     bit2 = bitstring_global;
-    branching(stack, Grafo, bitstring_global, lower_bound, upper_bound, num_nodes, global_dsu, wminus2_global);
+    branching(stack, Grafo, bitstring_global, lower_bound, upper_bound, num_nodes, global_dsu, ww);
     while (!stack.empty() && conteo_arboles < MAX_TXT) {
         auto [lb, ub, beta] = stack.top();
         stack.pop();
@@ -104,13 +105,13 @@ int main() {
         bucketKruskalRestricted(num_nodes, Grafo, mst,global_dsu, wminus2_global, wminus1_global, w0_global);
         getIndicatorVector(total_edges, mst, bitstring_global);
 
-        // // check de gray code
-        // if (!GreyCodeCheck(bit2, bitstring_global)){
-        //     std::cout << "no es gc gg \n";
-        //     for (bool b : bit2){ std::cout << b;} std::cout << "\n vs \n";
-        //     for (bool b : bitstring_global) { std::cout << b;} std::cout << "\n";
-        //     break; 
-        // }
+        // // // check de gray code
+        if (!GreyCodeCheck(bit2, bitstring_global)){
+            std::cout << "no es gc gg \n";
+            for (bool b : bit2){ std::cout << b;} std::cout << "\n vs \n";
+            for (bool b : bitstring_global) { std::cout << b;} std::cout << "\n";
+            break; 
+        }
 
         bit2 = bitstring_global;
        
@@ -120,13 +121,13 @@ int main() {
         // }
         // std::cout << "\n";
         
-        //if(txtcheck){ for (bool bit : bitstring_global) { archivo << (bit ? '1' : '0');} archivo << '\n'; } 
-        // if (!isSpanningTree(num_nodes, Grafo, bitstring_global, global_dsu)) {cout << "No es arbol\n"; break;}
+        if(txtcheck){ for (bool bit : bitstring_global) { archivo << (bit ? '1' : '0');} archivo << '\n'; } 
+        if (!isSpanningTree(num_nodes, Grafo, bitstring_global, global_dsu)) {cout << "No es arbol\n"; break;}
 
         conteo_arboles++;
 
-        branching(stack, Grafo, bitstring_global, beta + 1, ub, num_nodes, global_dsu,wminus2_global);
-        branching(stack, Grafo, bitstring_global, 1, beta - 1, num_nodes, global_dsu,wminus2_global);
+        branching(stack, Grafo, bitstring_global, beta + 1, ub, num_nodes, global_dsu,ww);
+        branching(stack, Grafo, bitstring_global, 1, beta - 1, num_nodes, global_dsu,ww);
     }
 
     // archivo.close();
