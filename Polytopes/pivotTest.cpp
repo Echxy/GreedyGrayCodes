@@ -16,7 +16,7 @@ int main() {
 
     bool txtcheck = true;
     int n = 5;
-    std::vector<Edge> G = { {2, 3}, {1, 3} ,{3, 4} ,{0, 3} ,{0, 4} ,{0, 1} ,{0, 2} ,{2, 4} ,{1, 2}, {1, 4} };
+    std::vector<Edge> G = { {0, 1}, {0, 2} ,{0, 3}, {0, 4}, {2, 4} ,{1, 4}, {1, 2}, {1, 3}, {2, 3} ,{3, 4} };
 
 
     std::ofstream archivo("Resultados/pivotbitsetk5.txt");
@@ -37,8 +37,7 @@ int main() {
     std::vector<char> bit2;
     bitstring_global.reserve(total_edges);
 
-
-    bitstring_global = {1,1,1,1,0,0,0,0,0,0};
+    bitstring_global = {0,0,0,1,0,0,1,0,1,1};
 
 
     if(txtcheck){

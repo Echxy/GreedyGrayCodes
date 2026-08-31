@@ -11,8 +11,6 @@
 #include "graph.hpp"
 
 
-void generatePermutationsKn(int n);
-
 std::vector<Edge> parseLineToEdges(const std::string& Line);
 
 bool check_pivot_condition(const std::vector<char>& t1, 

@@ -82,3 +82,23 @@ Notar que el testeo de estos casos es intenso ya que la cantidad de encodings es
 
 Para el checkeo de todo se crea el documento *pivotTest.cpp* para poder probar y retornar la lista de árboles escogiendo manualmente un encoding y t0 a mano. También se edita *EncodingPivot.cpp* Para retornar un documento de texto que liste todos los resultados exitosos, ya que inesperadamente si hubo.
 
+
+Notar que el crecimiento es tan grande de m! que el archivo "PermutacionesK6.txt" pesa sobre 290gb. Por ende la generación de permutaciones se mueve a main en **EncodingPivot.cpp**.
+
+##### K4
+
+En el archivo **ConfiguracionesPivoteK4** notamos que de un total de $m=6$ osea $6! = 720$ encondings de árboles. Tenemos que hay $504$ encodings los cuales tienen un árbol inicial que tal que $ALG(T,\pi)$ retorna un Grey Code de Pivote ($70\%$ de los encodings). Tenemos tambien $3288$ árboles inciales que son capaces. Esto sale de un total de $ 6! \cdot 4^{2}  = 11520$.  Es interesante notar que **Todos** los encodings donde primero van las aristas del vertice $0$, $ G = \{ (0,1),(0,2),(0,3), -------- \} $ son parte de esta lista. 
+
+##### K5 
+
+En el archivo **ConfiguracionesPivoteK5** notamos que de un total de $m=10$ osea $10! = 3628800$ encodings de árboles. Tenemos que hay $1560$ árboles los cuales cumplen $ALG(T,\pi)$ de pivote. Notar que esto del total es mucho menor $\frac{1560}{3628800} = 0.043\%$. Aquí tenemos $2640$ árboles iniciales de un total de $10! \cdot  5^{3}  = 4,536 × 10^8$. Tenemos que la cantidad de soluciones no aumenta exponencialmente como aumenta la cantidad de casos.
+
+
+##### K6 
+Para K6 tenemos que $m = 15$ y  $15! =  1,3 × 10^{12} $ lo cual ya no computacionalmente viable. Se probaron un millón de permutaciones esperando quizas un caso, pero aparte de tardarse sobre $5$ horas, calcular $15! \cdot 6^4$  no es viable. Entonces queda buscar algún patron en los resultados previos. 
+
+
+##### Analisis.
+
+En K4 es interesante notar que a lo largo de todos los árboles iniciales se visitan todos los $\binom{3}{6} = 20$ bitset posibles de árboles. En el caso de K5 solo tenemos $21$ bitsets de los $210$ posibles. En **arbolesK4K5.txt** están los resultados
+

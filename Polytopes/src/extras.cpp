@@ -11,41 +11,7 @@
 #include <cstdint>
 
 
-// Función que genera un archivo de texto con 
-// permutaciones de enconding de un Completo K_n
-void generatePermutationsKn(int n){
-    // creo nombre de archivo
-    std::string nombre_archivo = "Resultados/PermutacionesK" +std::to_string(n) + ".txt";
 
-    // reviso 
-    std::ofstream outfile(nombre_archivo);
-    if (!outfile.is_open()) {
-        std::cerr << "Error al abrir el archivo: " << nombre_archivo << std::endl;
-    }
-    
-   // vector inicial 
-   std::vector<Edge> L0 = makeCompleteGraph(n);
-
-   auto compareEdges = [](const Edge& a, const Edge& b){
-    if (a.u != b.u) return a.u < b.u;
-    return a.v < b.v;
-   };
-
-   std::sort(L0.begin(), L0.end(), compareEdges);
-
-   do {
-      for (size_t i = 0; i < L0.size(); ++i) {
-        outfile << L0[i].u << " " << L0[i].v << (i + 1 == L0.size() ? "" : " "); 
-      }
-      outfile << "\n"; //
-   } while (std::next_permutation( L0.begin(),  L0.end(), compareEdges));
-
-   outfile.close();
-   
-   // mensaje quiero checkear la cantidad de lineas en outfile
-   std::cout << "Archivo generado: " << nombre_archivo <<std::endl;
-
-}
 
 
 // Función que convierte una linea de texto en un vector de aristas
@@ -296,7 +262,7 @@ std::string Pivot_check(std::vector<Edge> G, int n ) {
         if (pivote_exito) {
             // Exito menciona string inicial ganadora
             Ts << secuencias[i] << '\n';
-            std::cout << secuencias[i] << " es ganador\n" ;
+            // std::cout << secuencias[i] << " es ganador\n" ;
 
         }
         else{
