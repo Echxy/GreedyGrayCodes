@@ -20,19 +20,7 @@ Se probó además mantener las aristas obligatorias unidas dentro del DSU mientr
 
 ## Perfilado
 
-Compilar con perfilador:
-
-```bash
-g++ -O3 -pg -std=c++17 -no-pie -Iinclude main.cpp src/graph.cpp src/branching.cpp src/algoritmo.cpp -o bin/main
-```
-
-```bash
-./bin/main completo 9 --sin-archivo
-```
-
-```bash
-gprof bin/main gmon.out > ResultadosProfiler/nombre.txt
-```
+Los comandos para medir están en [`rendimiento.md`](rendimiento.md).
 
 Observaciones:
 

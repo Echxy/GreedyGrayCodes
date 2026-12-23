@@ -3,6 +3,7 @@
 #include <cmath>
 #include <algorithm>
 #include <string>
+#include <random>
 
 // Estructura del Edgelist
 struct Edge {
@@ -77,7 +78,8 @@ struct DSU {
 
 // Generadores
 std::vector<Edge> makeCompleteGraph(int n);
-std::vector<Edge> genErdosRenyi(int num_nodes, double proba);
+// Con la misma semilla se obtiene el mismo grafo; por defecto la semilla es aleatoria.
+std::vector<Edge> genErdosRenyi(int num_nodes, double proba, unsigned semilla = std::random_device{}());
 
 // Algoritmos base
 void bucketKruskalRestricted(int num_nodes, const std::vector<Edge>&G, std::vector<int>& mst, DSU& dsu,

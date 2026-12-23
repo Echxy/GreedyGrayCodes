@@ -48,11 +48,10 @@ std::vector<Edge> makeCompleteGraph(int n) {
 }
 
 // Creación del grafo aleatorio y entrega su edgelist
-std::vector<Edge> genErdosRenyi(int num_nodes, double proba) {
+std::vector<Edge> genErdosRenyi(int num_nodes, double proba, unsigned semilla) {
     std::vector<Edge> edgelist;
     int edgeId = 0;
-    std::random_device rd;
-    std::mt19937 gen(rd());
+    std::mt19937 gen(semilla);
     std::uniform_real_distribution<double> probDist(0.0, 1.0);
 
     for (int u = 0; u < num_nodes; u++) {

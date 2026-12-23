@@ -17,11 +17,13 @@ Polytopes/
 │   └── math_utils          Conteo de árboles por Kirchhoff (lo usa el validador)
 ├── herramientas/
 │   ├── validar.cpp          Comprueba que una lista sea correcta
-│   └── visual.cpp           Dibuja la lista como imagen
+│   ├── visual.cpp           Dibuja la lista como imagen
+│   └── rendimiento.cpp      Mide tiempos sobre una colección de grafos
 ├── experimentos/            Búsqueda de encodings y árboles iniciales con recorrido pivote
 │   └── README.md            Qué hace cada experimento y resultados obtenidos
 ├── ejemplos/                Grafos de ejemplo en formato de archivo
 └── docs/
+    ├── rendimiento.md       Cómo medir tiempos y usar gprof, callgrind o perf
     └── historial_optimizacion.md
 ```
 
@@ -49,6 +51,12 @@ Visualizador:
 
 ```bash
 g++ -O3 -std=c++17 herramientas/visual.cpp -o bin/visual
+```
+
+Medidor de rendimiento:
+
+```bash
+g++ -O3 -std=c++17 -Iinclude herramientas/rendimiento.cpp src/graph.cpp src/branching.cpp src/algoritmo.cpp -o bin/rendimiento
 ```
 
 Los experimentos se compilan como se indica en [`experimentos/README.md`](experimentos/README.md).
@@ -121,6 +129,14 @@ Si se usó `--max`, la lista queda incompleta y el validador la reporta como inv
 
 Acepta `[entrada] [salida] [max_filas]`. Por defecto lee `Resultados/arboles.txt`, escribe `Resultados/arboles.ppm` y dibuja como máximo 50 000 filas. Cada fila es un árbol y cada columna una arista (negro = está). El formato PPM se abre con GIMP o IrfanView, o se convierte a PNG con `magick arboles.ppm arboles.png`.
 
+### 4. Medir el rendimiento: `rendimiento`
+
+```bash
+./bin/rendimiento
+```
+
+Corre una colección fija de grafos completos y aleatorios y reporta el tiempo por árbol. Las opciones y los comandos de profiler están en [`docs/rendimiento.md`](docs/rendimiento.md).
+
 ## Dónde quedan los resultados
 
 Todo se escribe dentro de `Resultados/` (se crea solo y está en `.gitignore`):
@@ -130,6 +146,7 @@ Todo se escribe dentro de `Resultados/` (se crea solo y está en `.gitignore`):
 | `Resultados/grafo.txt` | `main` | El grafo usado, en formato de archivo (sirve para repetir la corrida con el mismo encoding) |
 | `Resultados/arboles.txt` | `main` | Un bitstring por línea, en el orden del código Gray |
 | `Resultados/arboles.ppm` | `visual` | La imagen |
+| `Resultados/rendimiento.csv` | `rendimiento` | Tiempos por grafo |
 | `Resultados/experimentos/*.txt` | experimentos | Ver [`experimentos/README.md`](experimentos/README.md) |
 
 Con `--salida carpeta`, `main` escribe `carpeta/grafo.txt` y `carpeta/arboles.txt`.
