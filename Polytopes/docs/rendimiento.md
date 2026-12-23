@@ -10,12 +10,69 @@ mkdir bin
 mkdir ResultadosProfiler
 ```
 
-Hay dos preguntas distintas y conviene no mezclarlas:
+Hay tres preguntas distintas y conviene no mezclarlas:
 
-- **¿Cuánto tarda?** → `rendimiento`, compilado sin profiler.
+- **¿Cómo se comparan las dos versiones de `branching` en tiempo y memoria?** → `comparar.py`, que genera tablas y gráficos.
+- **¿Cuánto tarda, a grandes rasgos?** → `rendimiento`, compilado sin profiler.
 - **¿En qué función se va el tiempo?** → gprof, callgrind o perf. El profiler agrega sobrecosto, así que sus tiempos absolutos no sirven para comparar versiones.
 
-## 1. Tiempos: `rendimiento`
+## 1. Tablas y gráficos: `comparar.py`
+
+Un solo comando compila, mide, y genera las tablas y los gráficos. Necesita Python 3.8 o superior y `matplotlib`:
+
+```bash
+pip install matplotlib
+```
+
+Prueba corta (segundos), para ver que todo funciona:
+
+```bash
+python herramientas/comparar.py --rapido
+```
+
+Medición completa (cerca de 6 minutos):
+
+```bash
+python herramientas/comparar.py
+```
+
+| Experimento | Qué queda fijo | Qué cambia |
+|---|---|---|
+| `densidad` | n = 300 y 10 000 árboles | p de 0,1 a 1,0 |
+| `tamano` | p = 0,5 y 10 000 árboles | n de 100 a 800 |
+| `arboles` | Un mismo grafo G(200; 0,5) | De 100 000 a 1 000 000 de árboles |
+
+Los valores se cambian en el bloque `CONFIGURACIÓN` al inicio de `comparar.py`.
+
+| Opción | Efecto |
+|---|---|
+| `--rapido` | Prueba corta; queda aparte, en `Resultados/comparacion_rapida/` |
+| `--solo densidad\|tamano\|arboles` | Mide un solo experimento |
+| `--solo-graficos` | Rehace tablas y gráficos sin medir |
+| `--desde-cero` | Borra las mediciones anteriores y mide de nuevo (con `--solo`, solo las de ese experimento) |
+
+Cada medición se guarda apenas termina. Si se corta (Ctrl+C) o se agregan puntos a la configuración, al volver a correr **solo se mide lo que falta**. Por eso hay que usar `--desde-cero` si cambia el código del algoritmo o el computador.
+
+Todo queda en `Resultados/comparacion/`:
+
+| Archivo | Contenido |
+|---|---|
+| `tablas.md`, `tablas.tex` | Las tres tablas, en Markdown y en LaTeX (requiere `booktabs`) |
+| `<experimento>_tiempo` y `<experimento>_memoria` (`.png`, `.pdf`) | Los seis gráficos |
+| `resumen_<experimento>.csv` | Medianas, mínimos y máximos por punto |
+| `datos.csv` | Todas las mediciones sin procesar |
+| `entorno.txt` | Procesador, sistema y compilador, para citarlos |
+
+### Cómo se mide
+
+- **Nunca se guarda la lista de árboles**: cada árbol se cuenta y se descarta.
+- **Repeticiones:** 3 por punto; se reporta la mediana y la banda clara de los gráficos va del mínimo al máximo. En `densidad` y `tamano` cada repetición usa otro grafo aleatorio (semillas 1, 2 y 3; con p = 1 el grafo es siempre K_n). Las dos versiones reciben siempre los mismos grafos y se alterna cuál corre primero.
+- **Tiempo:** solo el recorrido, sin crear el grafo. En `arboles` se hace un único recorrido por repetición y se anota el tiempo acumulado al pasar por cada cantidad.
+- **Memoria:** el máximo de memoria dinámica que tiene pedida el algoritmo en un mismo momento (union-find, listas de pesos, pila, árbol actual). Se cuenta interceptando `new` y `delete`, así que es exacta y no depende del sistema operativo. No incluye el grafo, que se informa en su propia columna, ni el ejecutable y sus bibliotecas.
+- La memoria corresponde a la parte recorrida: con 10 000 árboles el algoritmo solo alcanza a cambiar las primeras aristas, y las listas de pesos crecen cuando `beta` avanza.
+- Conviene cerrar otros programas y, en un notebook, dejarlo enchufado.
+
+## 2. Vistazo rápido: `rendimiento`
 
 ```bash
 g++ -O3 -std=c++17 -Iinclude herramientas/rendimiento.cpp src/graph.cpp src/branching.cpp src/algoritmo.cpp src/branching_binario.cpp -o bin/rendimiento
@@ -66,7 +123,7 @@ cmp Resultados/lineal/arboles.txt Resultados/binario/arboles.txt
 
 `cmp` no muestra nada si son iguales. En Windows (cmd) se usa `fc Resultados\lineal\arboles.txt Resultados\binario\arboles.txt`. Con un grafo `er` hay que correr la segunda vez con `archivo Resultados/lineal/grafo.txt`, porque `er` genera un grafo nuevo en cada corrida.
 
-## 2. gprof
+## 3. gprof
 
 Funciona en Linux y en Windows con MinGW. Se compila con `-pg`:
 
@@ -77,7 +134,7 @@ g++ -O3 -pg -no-pie -std=c++17 -Iinclude main.cpp src/graph.cpp src/branching.cp
 Al correrlo se crea `gmon.out` en la carpeta actual (se sobrescribe en cada corrida):
 
 ```bash
-./bin/main_gprof completo 200 --max 10000 --sin-archivo
+./bin/main_gprof completo 200 --max 10000
 ```
 
 ```bash
@@ -90,7 +147,7 @@ En Windows el ejecutable es `bin/main_gprof.exe`. `-b` quita las explicaciones y
 - Usar una corrida de al menos un segundo: gprof toma una muestra cada 0,01 s.
 - Con `-O3`, `DSU::find`, `unite` y `rollback` quedan *inline*: su tiempo aparece sumado a la función que las llama. No conviene forzar `-fno-inline`, porque cambia mucho el programa que se mide. Para separarlas, usar callgrind.
 
-## 3. callgrind (valgrind)
+## 4. callgrind (valgrind)
 
 Solo Linux o WSL. Cuenta instrucciones en vez de tomar muestras, por lo que casi no varía entre corridas y sirve para comparar cambios pequeños. Es mucho más lento, así que conviene un caso chico.
 
@@ -99,7 +156,7 @@ g++ -O3 -g -std=c++17 -Iinclude main.cpp src/graph.cpp src/branching.cpp src/alg
 ```
 
 ```bash
-valgrind --tool=callgrind --callgrind-out-file=ResultadosProfiler/callgrind.out ./bin/main_debug completo 100 --max 1000 --sin-archivo
+valgrind --tool=callgrind --callgrind-out-file=ResultadosProfiler/callgrind.out ./bin/main_debug completo 100 --max 1000
 ```
 
 ```bash
@@ -108,12 +165,12 @@ callgrind_annotate ResultadosProfiler/callgrind.out
 
 El costo se separa por archivo: las filas `include/graph.hpp:hasRestrictedSpanningTree` son el código del `DSU` metido *inline* en esa función. Con `kcachegrind` se ve el mismo archivo en forma gráfica.
 
-## 4. perf
+## 5. perf
 
 Solo Linux. Es el de menor sobrecosto. Usa el mismo `bin/main_debug`:
 
 ```bash
-perf record -g -o ResultadosProfiler/perf.data ./bin/main_debug completo 200 --max 10000 --sin-archivo
+perf record -g -o ResultadosProfiler/perf.data ./bin/main_debug completo 200 --max 10000
 ```
 
 ```bash

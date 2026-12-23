@@ -47,4 +47,4 @@ Perfil de K1000 con 10 000 árboles (500 mil aristas), antes de la idea del cort
 | K1000, 10 000 árboles: con el corte | ≈ 10 s |
 | K1000, 10 000 árboles: con el corte y el Kruskal por cubetas | ≈ 8 s |
 | ER n=5000, p=0,5 (6 248 242 aristas), 10 000 árboles | ≈ 90 s |
-| K10 completo con la versión final (`--sin-archivo`, sin verificaciones en el ciclo; medido en otra máquina) | ≈ 45 s |
+| K10 completo con la versión final (sin escribir la lista y sin verificaciones en el ciclo; medido en otra máquina) | ≈ 45 s |

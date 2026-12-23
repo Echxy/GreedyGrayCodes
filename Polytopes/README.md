@@ -19,7 +19,9 @@ Polytopes/
 ├── herramientas/
 │   ├── validar.cpp          Comprueba que una lista sea correcta
 │   ├── visual.cpp           Dibuja la lista como imagen
-│   └── rendimiento.cpp      Mide tiempos sobre una colección de grafos
+│   ├── rendimiento.cpp      Vistazo rápido de tiempos sobre una colección de grafos
+│   ├── medir.cpp            Mide tiempo y memoria de una corrida (lo usa comparar.py)
+│   └── comparar.py          Corre todas las mediciones y genera tablas y gráficos
 ├── experimentos/            Búsqueda de encodings y árboles iniciales con recorrido pivote
 │   └── README.md            Qué hace cada experimento y resultados obtenidos
 ├── ejemplos/                Grafos de ejemplo en formato de archivo
@@ -69,8 +71,10 @@ En Windows los ejecutables quedan como `bin\main.exe`, etc., y se corren con `.\
 ### 1. Generar la lista: `main`
 
 ```bash
-./bin/main completo 5
+./bin/main completo 5 --guardar
 ```
+
+**Sin `--guardar` no se escribe ningún archivo**: solo se cuentan los árboles y se mide el tiempo. Para usar después `validar` o `visual` hay que guardar la lista.
 
 El grafo se elige con uno de estos tres modos:
 
@@ -86,9 +90,9 @@ Opciones:
 |---|---|
 | `--t0 0101...` | Árbol inicial. Por defecto se usa el primer árbol lexicográfico (en K_N, la estrella del vértice 0) |
 | `--max K` | Se detiene tras K árboles |
-| `--salida carpeta` | Carpeta de salida (por defecto `Resultados`) |
+| `--guardar` | Escribe `grafo.txt` y `arboles.txt` en `Resultados/` |
+| `--salida carpeta` | Los escribe en esa carpeta (no hace falta agregar `--guardar`) |
 | `--branching lineal\|binario` | Cómo se busca `beta` (por defecto `lineal`). Las dos versiones dan la misma lista |
-| `--sin-archivo` | No escribe los árboles; solo cuenta y mide el tiempo |
 
 Ejemplos:
 
@@ -97,14 +101,14 @@ Ejemplos:
 ```
 
 ```bash
-./bin/main archivo ejemplos/k5_encoding_pivote.txt --t0 0001001011
+./bin/main archivo ejemplos/k5_encoding_pivote.txt --t0 0001001011 --guardar
 ```
 
 ```bash
-./bin/main completo 10 --sin-archivo
+./bin/main completo 10
 ```
 
-**Cuidado con el tamaño:** `arboles.txt` ocupa `m + 1` bytes por árbol. K10 tiene 10^8 árboles (≈ 4,6 GB) y un G(12, 0,5) puede pasar de 180 millones. Para grafos grandes conviene `--max` o `--sin-archivo`.
+**Cuidado con el tamaño:** `arboles.txt` ocupa `m + 1` bytes por árbol. K10 tiene 10^8 árboles (≈ 4,6 GB) y un G(12, 0,5) puede pasar de 180 millones. En grafos grandes, usar `--guardar` siempre junto con `--max`.
 
 ### 2. Validar: `validar`
 
@@ -139,16 +143,25 @@ Acepta `[entrada] [salida] [max_filas]`. Por defecto lee `Resultados/arboles.txt
 
 Corre una colección fija de grafos completos y aleatorios con las dos versiones de `branching` y compara sus tiempos. Las opciones y los comandos de profiler están en [`docs/rendimiento.md`](docs/rendimiento.md).
 
+### 5. Tablas y gráficos comparativos: `comparar.py`
+
+```bash
+python herramientas/comparar.py
+```
+
+Compila lo necesario, mide tiempo y memoria de las dos versiones y genera las tablas y los gráficos. Está explicado en [`docs/rendimiento.md`](docs/rendimiento.md).
+
 ## Dónde quedan los resultados
 
 Todo se escribe dentro de `Resultados/` (se crea solo y está en `.gitignore`):
 
 | Archivo | Lo escribe | Contenido |
 |---|---|---|
-| `Resultados/grafo.txt` | `main` | El grafo usado, en formato de archivo (sirve para repetir la corrida con el mismo encoding) |
-| `Resultados/arboles.txt` | `main` | Un bitstring por línea, en el orden del código Gray |
+| `Resultados/grafo.txt` | `main --guardar` | El grafo usado, en formato de archivo (sirve para repetir la corrida con el mismo encoding) |
+| `Resultados/arboles.txt` | `main --guardar` | Un bitstring por línea, en el orden del código Gray |
 | `Resultados/arboles.ppm` | `visual` | La imagen |
 | `Resultados/rendimiento.csv` | `rendimiento` | Tiempos por grafo |
+| `Resultados/comparacion/` | `comparar.py` | Mediciones, tablas y gráficos |
 | `Resultados/experimentos/*.txt` | experimentos | Ver [`experimentos/README.md`](experimentos/README.md) |
 
 Con `--salida carpeta`, `main` escribe `carpeta/grafo.txt` y `carpeta/arboles.txt`.

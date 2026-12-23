@@ -8,9 +8,9 @@
 // Opciones:
 //   --t0 0101...                 árbol inicial (por defecto, el primero lexicográfico)
 //   --max K                      detenerse tras K árboles
-//   --salida carpeta             carpeta de salida (por defecto Resultados)
+//   --guardar                    escribir grafo.txt y arboles.txt (por defecto NO se escribe nada)
+//   --salida carpeta             escribirlos en esa carpeta en vez de Resultados (implica --guardar)
 //   --branching lineal|binario  búsqueda de beta (por defecto lineal); la lista es la misma
-//   --sin-archivo                no escribir los árboles (solo contar y medir tiempo)
 #include <iostream>
 #include <fstream>
 #include <string>
@@ -25,22 +25,23 @@ int main(int argc, char** argv) {
     int usados = grafoDesdeArgumentos(argc, argv, 1, n, G);
     if (usados == 0) {
         std::cerr << "Uso: main (completo N | er N p | archivo ruta) "
-                     "[--t0 bits] [--max K] [--salida carpeta] [--branching lineal|binario] [--sin-archivo]\n";
+                     "[--t0 bits] [--max K] [--guardar] [--salida carpeta] [--branching lineal|binario]\n";
         return 1;
     }
 
     std::string carpeta = "Resultados";
     std::string t0texto;
     long long maxArboles = -1;
-    bool escribir = true;
+    bool escribir = false; // la lista puede ser gigante: solo se guarda si se pide
     std::string branching = "lineal";
     for (int i = 1 + usados; i < argc; i++) {
         std::string op = argv[i];
         if (op == "--t0" && i + 1 < argc)          t0texto = argv[++i];
         else if (op == "--max" && i + 1 < argc)    maxArboles = std::stoll(argv[++i]);
-        else if (op == "--salida" && i + 1 < argc) carpeta = argv[++i];
+        else if (op == "--salida" && i + 1 < argc) { carpeta = argv[++i]; escribir = true; }
+        else if (op == "--guardar")                escribir = true;
         else if (op == "--branching" && i + 1 < argc) branching = argv[++i];
-        else if (op == "--sin-archivo")            escribir = false;
+        else if (op == "--sin-archivo")            escribir = false; // compatibilidad: ya es lo normal
         else { std::cerr << "Opción desconocida: " << op << "\n"; return 1; }
     }
 
@@ -51,10 +52,10 @@ int main(int argc, char** argv) {
 
     std::cout << "Vertices: " << n << "  Aristas: " << G.size() << "\n";
 
-    // Siempre se guarda el grafo: el validador y los experimentos lo necesitan
+    // El grafo se guarda junto con la lista, porque el validador necesita los dos
     std::string rutaGrafo = carpeta + "/grafo.txt";
     std::string rutaArboles = carpeta + "/arboles.txt";
-    if (!escribirGrafo(rutaGrafo, n, G)) {
+    if (escribir && !escribirGrafo(rutaGrafo, n, G)) {
         std::cerr << "No se pudo escribir " << rutaGrafo << "\n";
         return 1;
     }
@@ -91,7 +92,7 @@ int main(int argc, char** argv) {
     std::cout << "Arboles generados: " << total << "\n";
     std::cout << "Branching: " << branching << "\n";
     std::cout << "Tiempo: " << segundos << " s\n";
-    std::cout << "Grafo:   " << rutaGrafo << "\n";
-    if (escribir) std::cout << "Arboles: " << rutaArboles << "\n";
+    if (escribir) std::cout << "Grafo:   " << rutaGrafo << "\nArboles: " << rutaArboles << "\n";
+    else          std::cout << "Lista no guardada (usar --guardar para escribirla)\n";
     return 0;
 }
