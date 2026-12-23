@@ -1,14 +1,11 @@
 # Ejecutables
+bin/
 *.exe
 *.out
 
-# Archivos binarios de los results
-*.bin
+# Salidas de los programas (se regeneran)
+Resultados/
 
-# Archivos del profiler
-*.txt
+# Profiler
 gmon.out
-
-# imagenes del visualizador
-*.ppm
-*.png
+ResultadosProfiler/

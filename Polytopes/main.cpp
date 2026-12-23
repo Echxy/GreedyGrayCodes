@@ -1,139 +1,84 @@
+// Genera todos los árboles generadores de un grafo como código Gray
+// (algoritmo del paper de polytopes).
+//
+// Uso:
+//   main completo N              grafo completo K_N
+//   main er N p                  Erdős–Rényi G(N, p)
+//   main archivo ruta.txt        grafo leído de archivo (el orden de las aristas es el encoding)
+// Opciones:
+//   --t0 0101...                 árbol inicial (por defecto, el primero lexicográfico)
+//   --max K                      detenerse tras K árboles
+//   --salida carpeta             carpeta de salida (por defecto Resultados)
+//   --sin-archivo                no escribir los árboles (solo contar y medir tiempo)
 #include <iostream>
 #include <fstream>
-#include <stack>
-#include <tuple>
-#include "include/graph.hpp"
-#include "include/math_utils.hpp"
-#include "include/branching.hpp"
+#include <string>
+#include <chrono>
+#include "graph.hpp"
+#include "algoritmo.hpp"
 
-using namespace std;
+int main(int argc, char** argv) {
+    int n;
+    std::vector<Edge> G;
+    int usados = grafoDesdeArgumentos(argc, argv, 1, n, G);
+    if (usados == 0) {
+        std::cerr << "Uso: main (completo N | er N p | archivo ruta) "
+                     "[--t0 bits] [--max K] [--salida carpeta] [--sin-archivo]\n";
+        return 1;
+    }
 
+    std::string carpeta = "Resultados";
+    std::string t0texto;
+    long long maxArboles = -1;
+    bool escribir = true;
+    for (int i = 1 + usados; i < argc; i++) {
+        std::string op = argv[i];
+        if (op == "--t0" && i + 1 < argc)          t0texto = argv[++i];
+        else if (op == "--max" && i + 1 < argc)    maxArboles = std::stoll(argv[++i]);
+        else if (op == "--salida" && i + 1 < argc) carpeta = argv[++i];
+        else if (op == "--sin-archivo")            escribir = false;
+        else { std::cerr << "Opción desconocida: " << op << "\n"; return 1; }
+    }
 
-int main() {
+    std::cout << "Vertices: " << n << "  Aristas: " << G.size() << "\n";
 
+    // Siempre se guarda el grafo: el validador y los experimentos lo necesitan
+    std::string rutaGrafo = carpeta + "/grafo.txt";
+    std::string rutaArboles = carpeta + "/arboles.txt";
+    if (!escribirGrafo(rutaGrafo, n, G)) {
+        std::cerr << "No se pudo escribir " << rutaGrafo << "\n";
+        return 1;
+    }
 
-    // variables iniciales
-    int num_nodes = 5;
-    //double p = 0.5;
-    long long MAX_TXT = 1e7; // no quiero más de 10 mil árboles
-
-
-    DSU global_dsu(num_nodes);
-    std::vector<int> wminus2_global;
-    std::vector<int> w0_global;
-    std::vector<int> wminus1_global;
-    std::vector<int> ww;
-
-    std::vector<int> mst;
-    mst.reserve(num_nodes-1);
-
-    std::vector<Edge> Grafo = makeCompleteGraph(num_nodes);
-    //std::vector<Edge> Grafo = genErdosRenyi(num_nodes, p);
-
-    int total_edges = Grafo.size();
-    std::vector<char> bitstring_global;
-    std::vector<char> bit2;
-    bitstring_global.reserve(total_edges);
-
-
-    //long long spanningTreeCount = countSpanningTrees(num_nodes, Grafo);
-    std::cout << "Cantidad de aristas reales: " << total_edges << "\n";
-
-    // // Preparo el archivo para darle el output
-    bool txtcheck = true;
-    std::ofstream archivo("Resultados/bitsetk5.txt");
-    if (txtcheck) {
-        if (!archivo.is_open()) {
-            std::cerr << "Error al abrir el archivo para escribir.\n";
+    std::vector<char> T0;
+    if (t0texto.empty()) {
+        T0 = arbolInicial(G, n);
+        if (T0.empty()) { std::cerr << "El grafo no es conexo: no hay arbol generador.\n"; return 1; }
+    } else {
+        T0 = textoABits(t0texto);
+        DSU dsu(n);
+        if (T0.size() != G.size() || !isSpanningTree(n, G, T0, dsu)) {
+            std::cerr << "--t0 no es un arbol generador de este grafo.\n";
             return 1;
         }
-    } else { std::cout << "Por tu bien no voy a crear el txt \n";}
-    
-    
-    // Mi árbol inicial será un kruskal con solo pesos 0
-    for (int i = 0; i < total_edges; i++) w0_global.push_back(i);
-    bucketKruskalRestricted(num_nodes, Grafo, mst, global_dsu, wminus2_global, wminus1_global, w0_global);
-    getIndicatorVector(total_edges, mst, bitstring_global);
-
-    w0_global.clear();
-
-    // Check
-    if (isSpanningTree(num_nodes, Grafo, bitstring_global, global_dsu)) std::cout << "T0 es un arbol recubridor.\n";
-    // else std::cout << "T0 NO es un arbol recubridor.\n";
-
-    if(txtcheck){
-        for (bool bit : bitstring_global) archivo << (bit ? '1' : '0');
-        archivo << '\n'; // Salto de línea para que quede un árbol por fila
     }
 
-    // Valores iniciales
-    int lower_bound = 1;
-    int upper_bound = total_edges;
-
-    std::stack<std::tuple<int, int, int>> stack;
-    long long conteo_arboles = 1;
-
-    bit2 = bitstring_global;
-    branching(stack, Grafo, bitstring_global, lower_bound, upper_bound, num_nodes, global_dsu, ww);
-    while (!stack.empty() && conteo_arboles < MAX_TXT) {
-        auto [lb, ub, beta] = stack.top();
-        stack.pop();
-        
-        // En exito preparo para kruskal de hamming distance
-        // si el bitstring en k=1 peso -1, k=0 peso 0
-
-         wminus1_global.clear();
-         wminus2_global.clear();
-         w0_global.clear();
-
-
-        for (int k = 0; k < beta-1; k++){
-            if(bitstring_global[k]){
-                wminus1_global.push_back(k);
-            } else{
-                w0_global.push_back(k);
-            }
-        }
-
-        if(!bitstring_global[beta-1]) wminus2_global.push_back(beta-1);
-
-        // si el bitstring en k=1 peso -2, k=0 peso 1
-        for (size_t k = beta; k < total_edges; k++){
-            if (bitstring_global[k]) wminus2_global.push_back(k);
-        }
-
-        bucketKruskalRestricted(num_nodes, Grafo, mst,global_dsu, wminus2_global, wminus1_global, w0_global);
-        getIndicatorVector(total_edges, mst, bitstring_global);
-
-        // // // check de gray code
-        if (!GreyCodeCheck(bit2, bitstring_global)){
-            std::cout << "no es gc gg \n";
-            for (bool b : bit2){ std::cout << b;} std::cout << "\n vs \n";
-            for (bool b : bitstring_global) { std::cout << b;} std::cout << "\n";
-            break; 
-        }
-
-        bit2 = bitstring_global;
-       
-        
-        // for (bool bit: bitstring_global){
-        //     std::cout << (bit ? '1' : '0');
-        // }
-        // std::cout << "\n";
-        
-        if(txtcheck){ for (bool bit : bitstring_global) { archivo << (bit ? '1' : '0');} archivo << '\n'; } 
-        if (!isSpanningTree(num_nodes, Grafo, bitstring_global, global_dsu)) {cout << "No es arbol\n"; break;}
-
-        conteo_arboles++;
-
-        branching(stack, Grafo, bitstring_global, beta + 1, ub, num_nodes, global_dsu,ww);
-        branching(stack, Grafo, bitstring_global, 1, beta - 1, num_nodes, global_dsu,ww);
+    std::ofstream archivo;
+    if (escribir) {
+        archivo.open(rutaArboles);
+        if (!archivo.is_open()) { std::cerr << "No se pudo abrir " << rutaArboles << "\n"; return 1; }
     }
 
-    // archivo.close();
-    
-    std::cout << "Total de arboles recubridores encontrados: " << conteo_arboles << "\n";
-    //std::cout << "Total de arboles segun Kirchhoff: " << spanningTreeCount << "\n";
-    
+    auto inicio = std::chrono::steady_clock::now();
+    long long total = recorrerArboles(G, n, T0, [&](const std::vector<char>& T) {
+        if (escribir) archivo << bitsATexto(T) << '\n';
+        return maxArboles < 0 || --maxArboles > 0;
+    });
+    double segundos = std::chrono::duration<double>(std::chrono::steady_clock::now() - inicio).count();
+
+    std::cout << "Arboles generados: " << total << "\n";
+    std::cout << "Tiempo: " << segundos << " s\n";
+    std::cout << "Grafo:   " << rutaGrafo << "\n";
+    if (escribir) std::cout << "Arboles: " << rutaArboles << "\n";
     return 0;
 }

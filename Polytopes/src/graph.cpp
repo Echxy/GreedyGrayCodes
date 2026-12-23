@@ -3,6 +3,8 @@
 #include <random>
 #include <iostream>
 #include <algorithm> // para std::count y std::swap
+#include <fstream>
+#include <filesystem>
 
 
 // Constructor: Pedimos la memoria dinámica UNA SOLA VEZ al sistema operativo
@@ -110,6 +112,7 @@ std::vector<int>& wminus2, std::vector<int>& wminus1, std::vector<int>& w0) {
             }
         }
     }
+    dsu.rollback(edges_added); // grafo no conexo: igual se deja el DSU limpio
     return;
 }
 
@@ -182,13 +185,82 @@ bool isSpanningTree(int num_nodes, const std::vector<Edge>& G, const std::vector
 }
 
 
-bool GreyCodeCheck(std::vector<char> mst1, std::vector<char>mst2){
+bool GreyCodeCheck(const std::vector<char>& mst1, const std::vector<char>& mst2){
 
     int diff = 0;
-    for (int i = 0 ; i<mst1.size(); i++){
-        if( mst1[i] ^ mst2[i] != 0){
+    for (size_t i = 0 ; i<mst1.size(); i++){
+        if (mst1[i] != mst2[i]){
             diff++;
         }
     }
     return diff == 2;
+}
+
+// ----------------------- Entrada / salida -----------------------
+
+std::string bitsATexto(const std::vector<char>& bits) {
+    std::string s(bits.size(), '0');
+    for (size_t i = 0; i < bits.size(); i++) if (bits[i]) s[i] = '1';
+    return s;
+}
+
+std::vector<char> textoABits(const std::string& linea) {
+    std::vector<char> bits;
+    bits.reserve(linea.size());
+    for (char c : linea) if (c == '0' || c == '1') bits.push_back(c - '0');
+    return bits;
+}
+
+void asegurarCarpeta(const std::string& ruta) {
+    std::filesystem::path carpeta = std::filesystem::path(ruta).parent_path();
+    if (!carpeta.empty()) std::filesystem::create_directories(carpeta);
+}
+
+// Formato: primera línea "n m", luego m líneas "u v".
+// El ORDEN de las aristas es el encoding: la arista de la línea k es el bit k.
+bool escribirGrafo(const std::string& ruta, int n, const std::vector<Edge>& G) {
+    asegurarCarpeta(ruta);
+    std::ofstream f(ruta);
+    if (!f.is_open()) return false;
+    f << n << " " << G.size() << "\n";
+    for (const Edge& e : G) f << e.u << " " << e.v << "\n";
+    return true;
+}
+
+bool leerGrafo(const std::string& ruta, int& n, std::vector<Edge>& G) {
+    std::ifstream f(ruta);
+    if (!f.is_open()) return false;
+    size_t m;
+    if (!(f >> n >> m)) return false;
+    G.clear();
+    G.reserve(m);
+    for (size_t i = 0; i < m; i++) {
+        Edge e;
+        if (!(f >> e.u >> e.v)) return false;
+        G.push_back(e);
+    }
+    return true;
+}
+
+int grafoDesdeArgumentos(int argc, char** argv, int i, int& n, std::vector<Edge>& G) {
+    if (i >= argc) return 0;
+    std::string tipo = argv[i];
+    if (tipo == "completo" && i + 1 < argc) {
+        n = std::stoi(argv[i + 1]);
+        G = makeCompleteGraph(n);
+        return 2;
+    }
+    if (tipo == "er" && i + 2 < argc) {
+        n = std::stoi(argv[i + 1]);
+        G = genErdosRenyi(n, std::stod(argv[i + 2]));
+        return 3;
+    }
+    if (tipo == "archivo" && i + 1 < argc) {
+        if (!leerGrafo(argv[i + 1], n, G)) {
+            std::cerr << "No se pudo leer el grafo de " << argv[i + 1] << "\n";
+            return 0;
+        }
+        return 2;
+    }
+    return 0;
 }

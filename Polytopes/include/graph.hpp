@@ -2,6 +2,7 @@
 #include <vector>
 #include <cmath>
 #include <algorithm>
+#include <string>
 
 // Estructura del Edgelist
 struct Edge {
@@ -88,4 +89,15 @@ int getIndicatorVector(int total_edges, const std::vector<int>& subset, std::vec
 bool isSpanningTree(int num_nodes, const std::vector<Edge>& fullEdgeList, const std::vector<char>& indicator, DSU& dsu);
 
 // GreyCode Check
-bool GreyCodeCheck(std::vector<char> mst1, std::vector<char>mst2);
+bool GreyCodeCheck(const std::vector<char>& mst1, const std::vector<char>& mst2);
+
+// Entrada / salida
+std::string bitsATexto(const std::vector<char>& bits);
+std::vector<char> textoABits(const std::string& linea);
+bool escribirGrafo(const std::string& ruta, int n, const std::vector<Edge>& G);
+bool leerGrafo(const std::string& ruta, int& n, std::vector<Edge>& G);
+// Lee "completo N" | "er N p" | "archivo ruta" desde argv[i].
+// Devuelve cuántos argumentos consumió (0 si hubo error).
+int grafoDesdeArgumentos(int argc, char** argv, int i, int& n, std::vector<Edge>& G);
+// Crea la carpeta que contiene a 'ruta' si no existe.
+void asegurarCarpeta(const std::string& ruta);
