@@ -9,6 +9,7 @@
 //   --t0 0101...                 árbol inicial (por defecto, el primero lexicográfico)
 //   --max K                      detenerse tras K árboles
 //   --salida carpeta             carpeta de salida (por defecto Resultados)
+//   --branching lineal|binario  búsqueda de beta (por defecto lineal); la lista es la misma
 //   --sin-archivo                no escribir los árboles (solo contar y medir tiempo)
 #include <iostream>
 #include <fstream>
@@ -16,6 +17,7 @@
 #include <chrono>
 #include "graph.hpp"
 #include "algoritmo.hpp"
+#include "branching_binario.hpp"
 
 int main(int argc, char** argv) {
     int n;
@@ -23,7 +25,7 @@ int main(int argc, char** argv) {
     int usados = grafoDesdeArgumentos(argc, argv, 1, n, G);
     if (usados == 0) {
         std::cerr << "Uso: main (completo N | er N p | archivo ruta) "
-                     "[--t0 bits] [--max K] [--salida carpeta] [--sin-archivo]\n";
+                     "[--t0 bits] [--max K] [--salida carpeta] [--branching lineal|binario] [--sin-archivo]\n";
         return 1;
     }
 
@@ -31,13 +33,20 @@ int main(int argc, char** argv) {
     std::string t0texto;
     long long maxArboles = -1;
     bool escribir = true;
+    std::string branching = "lineal";
     for (int i = 1 + usados; i < argc; i++) {
         std::string op = argv[i];
         if (op == "--t0" && i + 1 < argc)          t0texto = argv[++i];
         else if (op == "--max" && i + 1 < argc)    maxArboles = std::stoll(argv[++i]);
         else if (op == "--salida" && i + 1 < argc) carpeta = argv[++i];
+        else if (op == "--branching" && i + 1 < argc) branching = argv[++i];
         else if (op == "--sin-archivo")            escribir = false;
         else { std::cerr << "Opción desconocida: " << op << "\n"; return 1; }
+    }
+
+    if (branching != "lineal" && branching != "binario") {
+        std::cerr << "--branching debe ser lineal o binario\n";
+        return 1;
     }
 
     std::cout << "Vertices: " << n << "  Aristas: " << G.size() << "\n";
@@ -69,14 +78,18 @@ int main(int argc, char** argv) {
         if (!archivo.is_open()) { std::cerr << "No se pudo abrir " << rutaArboles << "\n"; return 1; }
     }
 
+    Ramificador ramificar; // vacío = versión lineal
+    if (branching == "binario") ramificar = BranchingBinario(G, n);
+
     auto inicio = std::chrono::steady_clock::now();
     long long total = recorrerArboles(G, n, T0, [&](const std::vector<char>& T) {
         if (escribir) archivo << bitsATexto(T) << '\n';
         return maxArboles < 0 || --maxArboles > 0;
-    });
+    }, ramificar);
     double segundos = std::chrono::duration<double>(std::chrono::steady_clock::now() - inicio).count();
 
     std::cout << "Arboles generados: " << total << "\n";
+    std::cout << "Branching: " << branching << "\n";
     std::cout << "Tiempo: " << segundos << " s\n";
     std::cout << "Grafo:   " << rutaGrafo << "\n";
     if (escribir) std::cout << "Arboles: " << rutaArboles << "\n";

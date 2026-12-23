@@ -25,7 +25,7 @@ Los comandos para medir están en [`rendimiento.md`](rendimiento.md).
 Observaciones:
 
 - El cuello de botella es `hasRestrictedSpanningTree`, con entre 40 y 80% del tiempo. Le sigue el `DSU`, pero el 80% de sus llamadas vienen de esa misma función.
-- No sirve búsqueda binaria en `branching`, porque la existencia de árbol no es monótona en `j`. Por eso no se puede reducir la cantidad de llamadas por ese lado.
+- La búsqueda binaria no sirve con la pregunta de `branching` ("¿la última diferencia está exactamente en `j`?"), porque no es monótona en `j`. Sí sirve si se pregunta por una posición menor o igual que `α` (Lema 24 del paper): eso hace `branching_binario`.
 - BFS no mejora a Kruskal: Kruskal termina siendo una pasada por las aristas más el costo del DSU, y armar listas de adyacencia ya costaría más.
 - En grafos Erdős–Rényi con la misma cantidad de árboles, el tiempo crece en forma cuadrática con la cantidad de aristas y lineal con la de vértices. La conexidad del grafo tiene un costo implícito.
 

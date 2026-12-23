@@ -1,7 +1,5 @@
 #include "algoritmo.hpp"
 #include "branching.hpp"
-#include <stack>
-#include <tuple>
 
 std::vector<char> arbolInicial(const std::vector<Edge>& G, int n) {
     DSU dsu(n);
@@ -15,7 +13,8 @@ std::vector<char> arbolInicial(const std::vector<Edge>& G, int n) {
 }
 
 long long recorrerArboles(const std::vector<Edge>& G, int n, std::vector<char> bitstring,
-                          const std::function<bool(const std::vector<char>&)>& visitar) {
+                          const std::function<bool(const std::vector<char>&)>& visitar,
+                          const Ramificador& ramificar) {
 
     const int total_edges = G.size();
     DSU dsu(n);
@@ -25,8 +24,12 @@ long long recorrerArboles(const std::vector<Edge>& G, int n, std::vector<char> b
     long long conteo = 1;
     if (!visitar(bitstring)) return conteo;
 
-    std::stack<std::tuple<int, int, int>> pila;
-    branching(pila, G, bitstring, 1, total_edges, n, dsu, ww);
+    PilaIntervalos pila;
+    auto paso = [&](int lb, int ub) {
+        if (ramificar) ramificar(pila, bitstring, lb, ub);
+        else           branching(pila, G, bitstring, lb, ub, n, dsu, ww);
+    };
+    paso(1, total_edges);
 
     while (!pila.empty()) {
         auto [lb, ub, beta] = pila.top();
@@ -51,8 +54,8 @@ long long recorrerArboles(const std::vector<Edge>& G, int n, std::vector<char> b
         conteo++;
         if (!visitar(bitstring)) return conteo;
 
-        branching(pila, G, bitstring, beta + 1, ub, n, dsu, ww);
-        branching(pila, G, bitstring, 1, beta - 1, n, dsu, ww);
+        paso(beta + 1, ub);
+        paso(1, beta - 1);
     }
     return conteo;
 }

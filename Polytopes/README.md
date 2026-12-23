@@ -11,7 +11,8 @@ Polytopes/
 ├── main.cpp                 Programa principal: genera la lista de árboles
 ├── include/  src/           Biblioteca compartida
 │   ├── graph               Edge, DSU con rollback, Kruskal restringido, lectura/escritura de grafos
-│   ├── branching           Paso de ramificación del algoritmo
+│   ├── branching           Paso de ramificación del algoritmo (búsqueda lineal)
+│   ├── branching_binario   El mismo paso con búsqueda binaria, para comparar
 │   ├── algoritmo           arbolInicial() y recorrerArboles(): el ciclo completo del algoritmo
 │   ├── pivote              Condición pivote y búsqueda de árboles iniciales pivote
 │   └── math_utils          Conteo de árboles por Kirchhoff (lo usa el validador)
@@ -38,7 +39,7 @@ mkdir bin
 Programa principal:
 
 ```bash
-g++ -O3 -std=c++17 -Iinclude main.cpp src/graph.cpp src/branching.cpp src/algoritmo.cpp -o bin/main
+g++ -O3 -std=c++17 -Iinclude main.cpp src/graph.cpp src/branching.cpp src/algoritmo.cpp src/branching_binario.cpp -o bin/main
 ```
 
 Validador:
@@ -56,7 +57,7 @@ g++ -O3 -std=c++17 herramientas/visual.cpp -o bin/visual
 Medidor de rendimiento:
 
 ```bash
-g++ -O3 -std=c++17 -Iinclude herramientas/rendimiento.cpp src/graph.cpp src/branching.cpp src/algoritmo.cpp -o bin/rendimiento
+g++ -O3 -std=c++17 -Iinclude herramientas/rendimiento.cpp src/graph.cpp src/branching.cpp src/algoritmo.cpp src/branching_binario.cpp -o bin/rendimiento
 ```
 
 Los experimentos se compilan como se indica en [`experimentos/README.md`](experimentos/README.md).
@@ -86,6 +87,7 @@ Opciones:
 | `--t0 0101...` | Árbol inicial. Por defecto se usa el primer árbol lexicográfico (en K_N, la estrella del vértice 0) |
 | `--max K` | Se detiene tras K árboles |
 | `--salida carpeta` | Carpeta de salida (por defecto `Resultados`) |
+| `--branching lineal\|binario` | Cómo se busca `beta` (por defecto `lineal`). Las dos versiones dan la misma lista |
 | `--sin-archivo` | No escribe los árboles; solo cuenta y mide el tiempo |
 
 Ejemplos:
@@ -135,7 +137,7 @@ Acepta `[entrada] [salida] [max_filas]`. Por defecto lee `Resultados/arboles.txt
 ./bin/rendimiento
 ```
 
-Corre una colección fija de grafos completos y aleatorios y reporta el tiempo por árbol. Las opciones y los comandos de profiler están en [`docs/rendimiento.md`](docs/rendimiento.md).
+Corre una colección fija de grafos completos y aleatorios con las dos versiones de `branching` y compara sus tiempos. Las opciones y los comandos de profiler están en [`docs/rendimiento.md`](docs/rendimiento.md).
 
 ## Dónde quedan los resultados
 
@@ -168,6 +170,7 @@ La primera línea tiene la cantidad de vértices y de aristas. Después viene un
 - Los árboles son `std::vector<char>` de 0 y 1.
 - La recursión del algoritmo se simula con una pila explícita de tuplas `(lower_bound, upper_bound, beta)`.
 - `branching` busca el primer `beta` del intervalo cuyo bit se puede invertir manteniendo fijos los bits siguientes. Para saber si existe ese árbol llama a `hasRestrictedSpanningTree`.
+- `branching_binario` encuentra el mismo `beta` con búsqueda binaria, según el Lema 24 del paper con `c = 0`. En vez de preguntar si la última diferencia puede estar *exactamente* en `j`, pregunta si puede estar en una posición *menor o igual* que `α`, lo que sí es monótono. Usa un union-find propio, con compresión de caminos y sin rollback.
 - El árbol vecino se obtiene con un Kruskal de tres pesos. En vez de ordenar, recorre tres listas de índices:
 
   | Peso | Lista | Aristas |
